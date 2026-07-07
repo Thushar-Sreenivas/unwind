@@ -1,6 +1,6 @@
 import { motion } from "framer-motion";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Settings, SoundType } from "../../types/settings";
+import { defaultSettings, Settings, SoundType } from "../../types/settings";
 import { BREAK_COPY, pick } from "./break/copy";
 import Scene from "./break/scene";
 
@@ -17,6 +17,7 @@ export default function Break() {
   const [closing, setClosing] = useState(false);
   const [clock, setClock] = useState("");
   const startedRef = useRef(false);
+  const endFiredRef = useRef(false);
   const seed = useMemo(() => Math.floor(Math.random() * 10_000), []);
   const copy = useMemo(() => pick(BREAK_COPY, seed), [seed]);
 
@@ -29,7 +30,15 @@ export default function Break() {
 
   useEffect(() => {
     const init = async () => {
-      const loaded = (await ipcRenderer.invokeGetSettings()) as Settings;
+      let loaded: Settings;
+      try {
+        loaded = (await ipcRenderer.invokeGetSettings()) as Settings;
+      } catch (err) {
+        // Settings failed to load — fall back to defaults so the window
+        // never gets stuck blank without a working Skip/Lock path.
+        console.warn("Failed to load settings for break window:", err);
+        loaded = defaultSettings;
+      }
       setSettings(loaded);
       // Primary window owns the shared timeline and the start sound.
       if (isPrimary && !startedRef.current) {
@@ -54,10 +63,12 @@ export default function Break() {
   // Countdown against the shared end time.
   useEffect(() => {
     if (endTime === null) return;
+    endFiredRef.current = false;
     const update = () => {
       const left = Math.max(Math.ceil((endTime - Date.now()) / 1000), 0);
       setSecondsLeft(left);
-      if (left === 0 && isPrimary) {
+      if (left === 0 && isPrimary && !endFiredRef.current) {
+        endFiredRef.current = true;
         const s = settings;
         if (s && s.soundType !== SoundType.None) {
           ipcRenderer.invokeEndSound(s.soundType, s.breakSoundVolume);
