@@ -7,9 +7,11 @@ import {
   checkIdle,
   checkInWorkingHours,
   getBreakTime,
+  getPauseReason,
   isHavingBreak,
   startBreakNow,
 } from "./breaks";
+import { BusyReason } from "./busy-state";
 import {
   getDisableEndTime,
   getSettings,
@@ -162,8 +164,8 @@ export function buildTray(): void {
     dialog.showMessageBox({
       title: "About",
       type: "info",
-      message: `BreakTimer`,
-      detail: `Build: ${packageJson.version}\n\nWebsite:\nhttps://breaktimer.app\n\nSource Code:\nhttps://github.com/tom-james-watson/breaktimer-app\n\nDistributed under GPL-3.0-or-later license.`,
+      message: `Unwind`,
+      detail: `Take twenty seconds, every twenty minutes.\n\nBuild: ${packageJson.version}`,
     });
   };
 
@@ -192,8 +194,19 @@ export function buildTray(): void {
   }
 
   const disableEndTime = getDisableEndTime();
+  const pauseReason = getPauseReason();
+  const pauseLabels: Record<BusyReason, string> = {
+    call: "Paused — on a call",
+    fullscreen: "Paused — fullscreen app",
+    capture: "Paused — screen is being shared",
+  };
 
   const contextMenu = Menu.buildFromTemplate([
+    {
+      label: pauseReason ? pauseLabels[pauseReason] : "",
+      visible: pauseReason !== null,
+      enabled: false,
+    },
     {
       label: nextBreak,
       visible:
@@ -215,20 +228,16 @@ export function buildTray(): void {
     },
     { type: "separator" },
     {
-      label: "Enable",
+      label: "Resume",
       click: setBreaksEnabled.bind(null, true),
       visible: !breaksEnabled,
     },
     {
-      label: "Disable...",
+      label: "Pause...",
       submenu: [
-        { label: "Indefinitely", click: disableIndefinitely },
-        { label: "30 minutes", click: () => disableBreaksFor(30 * 60 * 1000) },
         { label: "1 hour", click: () => disableBreaksFor(60 * 60 * 1000) },
-        { label: "2 hours", click: () => disableBreaksFor(2 * 60 * 60 * 1000) },
-        { label: "4 hours", click: () => disableBreaksFor(4 * 60 * 60 * 1000) },
         {
-          label: "Rest of day",
+          label: "Until tomorrow",
           click: () => {
             const now = new Date();
             const endOfDay = new Date(
@@ -242,6 +251,7 @@ export function buildTray(): void {
             disableBreaksFor(endOfDay.getTime() - now.getTime());
           },
         },
+        { label: "Indefinitely", click: disableIndefinitely },
       ],
       visible: breaksEnabled,
     },

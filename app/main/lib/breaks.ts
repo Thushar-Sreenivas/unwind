@@ -2,10 +2,12 @@ import { PowerMonitor } from "electron";
 import log from "electron-log";
 import moment from "moment";
 import { BreakTime } from "../../types/breaks";
-import { IDLE_RESET_SECONDS, Settings } from "../../types/settings";
+import { IpcChannel } from "../../types/ipc";
+import { IDLE_RESET_SECONDS, Settings, SoundType } from "../../types/settings";
 import { getBusyState } from "./busy";
 import { BusyReason } from "./busy-state";
 import { runBreakHook } from "./commands";
+import { sendIpc } from "./ipc";
 import { SnoozeCycle } from "./snooze";
 import { getSettings } from "./store";
 import { buildTray } from "./tray";
@@ -181,6 +183,19 @@ function doBreak(): void {
   widgetOpen = true;
   log.info("Pre-break widget opening");
   createWidgetWindow();
+
+  const settings = getSettings();
+  if (settings.soundType !== SoundType.None) {
+    // Half volume: it's a whisper, not an alarm. The takeover's own start
+    // sound (played from break.tsx via invokeStartSound) stays at full
+    // volume, so the two cues stay clearly distinct.
+    sendIpc(
+      IpcChannel.SoundStartPlay,
+      settings.soundType,
+      settings.breakSoundVolume * 0.5,
+    );
+  }
+
   buildTray();
 }
 
