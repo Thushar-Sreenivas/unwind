@@ -18,6 +18,7 @@ export default function Break() {
   const [clock, setClock] = useState("");
   const startedRef = useRef(false);
   const endFiredRef = useRef(false);
+  const settingsRef = useRef<Settings | null>(null);
   const seed = useMemo(() => Math.floor(Math.random() * 10_000), []);
   const copy = useMemo(() => pick(BREAK_COPY, seed), [seed]);
 
@@ -60,6 +61,13 @@ export default function Break() {
     init();
   }, [isPrimary]);
 
+  // Keep a ref in sync with the latest settings so the countdown effect
+  // below can read current settings without depending on (and re-arming
+  // on) settings state transitions.
+  useEffect(() => {
+    settingsRef.current = settings;
+  }, [settings]);
+
   // Countdown against the shared end time.
   useEffect(() => {
     if (endTime === null) return;
@@ -69,7 +77,7 @@ export default function Break() {
       setSecondsLeft(left);
       if (left === 0 && isPrimary && !endFiredRef.current) {
         endFiredRef.current = true;
-        const s = settings;
+        const s = settingsRef.current;
         if (s && s.soundType !== SoundType.None) {
           ipcRenderer.invokeEndSound(s.soundType, s.breakSoundVolume);
         }
@@ -79,7 +87,7 @@ export default function Break() {
     update();
     const interval = setInterval(update, 250);
     return () => clearInterval(interval);
-  }, [endTime, isPrimary, settings]);
+  }, [endTime, isPrimary]);
 
   // Wall clock chip.
   useEffect(() => {
