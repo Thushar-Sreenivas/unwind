@@ -53,10 +53,10 @@ export function createSettingsWindow(): void {
   settingsWindow = new BrowserWindow({
     title: "Unwind — Settings",
     show: false,
-    width: 580,
-    minWidth: 580,
-    height: 625,
-    minHeight: 625,
+    width: 640,
+    minWidth: 640,
+    height: 560,
+    minHeight: 560,
     autoHideMenuBar: true,
     icon:
       process.env.NODE_ENV === "development"
