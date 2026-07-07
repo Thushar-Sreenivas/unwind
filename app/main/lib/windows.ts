@@ -58,10 +58,6 @@ export function createSettingsWindow(): void {
     height: 560,
     minHeight: 560,
     autoHideMenuBar: true,
-    icon:
-      process.env.NODE_ENV === "development"
-        ? path.join(__dirname, "../../../resources/tray/icon.png")
-        : path.join(process.resourcesPath, "app/resources/tray/icon.png"),
     webPreferences: {
       devTools: true,
       preload: path.join(__dirname, "../../renderer/preload.js"),

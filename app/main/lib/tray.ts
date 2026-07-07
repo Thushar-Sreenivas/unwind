@@ -24,10 +24,7 @@ let tray: Tray;
 let lastMinsLeft = 0;
 
 const rootPath = path.dirname(app.getPath("exe"));
-const resourcesPath =
-  process.platform === "darwin"
-    ? path.resolve(rootPath, "..", "Resources")
-    : rootPath;
+const resourcesPath = path.resolve(rootPath, "..", "Resources");
 
 function checkDisableTimeout() {
   const disableEndTime = getDisableEndTime();
@@ -93,37 +90,19 @@ function getTrayTitle(): string | null {
 
 export function buildTray(): void {
   if (!tray) {
-    let imgPath;
-
-    if (process.platform === "darwin") {
-      imgPath =
-        process.env.NODE_ENV === "development"
-          ? "resources/tray/tray-IconTemplate.png"
-          : path.join(resourcesPath, "tray", "tray-IconTemplate.png");
-    } else {
-      imgPath =
-        process.env.NODE_ENV === "development"
-          ? "resources/tray/icon.png"
-          : path.join(app.getAppPath(), "..", "tray", "icon.png");
-    }
+    const imgPath =
+      process.env.NODE_ENV === "development"
+        ? "resources/tray/tray-iconTemplate.png"
+        : path.join(resourcesPath, "tray", "tray-iconTemplate.png");
 
     tray = new Tray(imgPath);
-
-    // On windows, context menu will not show on left click by default
-    if (process.platform === "win32") {
-      tray.on("click", () => {
-        tray.popUpContextMenu();
-      });
-    }
   }
 
   let settings = getSettings();
   const breaksEnabled = settings.breaksEnabled;
 
-  if (process.platform === "darwin") {
-    const trayTitle = getTrayTitle();
-    tray.setTitle(trayTitle ?? "", { fontType: "monospacedDigit" });
-  }
+  const trayTitle = getTrayTitle();
+  tray.setTitle(trayTitle ?? "", { fontType: "monospacedDigit" });
 
   const setBreaksEnabled = (breaksEnabled: boolean): void => {
     if (breaksEnabled) {
@@ -269,7 +248,6 @@ export function buildTray(): void {
     { label: "Quit", click: quit },
   ]);
 
-  // Call this again for Linux because we modified the context menu
   tray.setContextMenu(contextMenu);
 }
 
@@ -287,12 +265,10 @@ export function initTray(): void {
       lastDisableText = currentDisableText;
     }
 
-    if (process.platform === "darwin") {
-      const currentTrayTitle = getTrayTitle();
-      if (currentTrayTitle !== lastTrayTitle) {
-        buildTray();
-        lastTrayTitle = currentTrayTitle;
-      }
+    const currentTrayTitle = getTrayTitle();
+    if (currentTrayTitle !== lastTrayTitle) {
+      buildTray();
+      lastTrayTitle = currentTrayTitle;
     }
 
     const breakTime = getBreakTime();

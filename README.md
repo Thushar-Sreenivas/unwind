@@ -1,86 +1,52 @@
-# BreakTimer App - https://breaktimer.app
+# Unwind
 
-![](https://img.shields.io/github/downloads/tom-james-watson/breaktimer-app/total?logo=github&style=social)
+Twenty seconds of far away, every twenty minutes.
 
-🔨 **Looking for contributors** 🔨 If you feel like getting involved, please get in contact!
+Unwind is a macOS menu bar app that enforces the 20-20-20 rule: every 20
+minutes, take a 20-second break and look at something roughly 20 feet away.
+It lives quietly in the tray, counts down to your next break, and takes over
+the screen briefly when it's time to look away.
 
-BreakTimer is a desktop application for managing and enforcing periodic breaks. BreakTimer is available for Windows, macOS, and Linux.
+Unwind is a fork of [BreakTimer](https://github.com/tom-james-watson/breaktimer-app),
+narrowed to macOS only and rebuilt around the 20-20-20 rhythm — shorter,
+more frequent breaks, a pre-break widget with snooze, and automatic pausing
+while you're on a video call or watching something fullscreen.
 
-BreakTimer allows you to customize:
+## Features
 
-- How long your breaks are and how often do you wish to have them
-- Whether to be reminded with a simple notification or a fullscreen break window
-- Working hours so you are only reminded when you want to be
-- The content of messages shown during breaks.
-- Whether to intelligently restart your break countdown when it detects that you have not been using the computer
-
-We do not offer support for enterprise environments or commercial deployment. This software is provided ‘as is’ without any warranties or guarantees of support.
-
-## Installation
-
-- **Windows** - [BreakTimer.exe](https://github.com/tom-james-watson/breaktimer-app/releases/latest/download/BreakTimer.exe) (Unsigned - you will receive a warning on install, press more info -> run anyway. Will not auto-update)
-- **macOS** - [BreakTimer.dmg](https://github.com/tom-james-watson/breaktimer-app/releases/latest/download/BreakTimer.dmg)
-- **Linux**:
-  - Auto-updating **[preferred]**:
-    - [BreakTimer Snap](https://snapcraft.io/breaktimer) - **also available in the Ubuntu App Store**.
-    - [BreakTimer.AppImage](https://github.com/tom-james-watson/breaktimer-app/releases/latest/download/BreakTimer.AppImage)
-  - Non auto-updating
-    - [BreakTimer.deb](https://github.com/tom-james-watson/breaktimer-app/releases/latest/download/BreakTimer.deb)
-    - [BreakTimer.rpm](https://github.com/tom-james-watson/breaktimer-app/releases/latest/download/BreakTimer.rpm) (untested)
-    - [BreakTimer.tar.gz](https://github.com/tom-james-watson/breaktimer-app/releases/latest/download/BreakTimer.tar.gz)
-
-## FAQ
-
-### Can I donate to BreakTimer?
-
-Some of you have asked about being able to make a donation towards BreakTimer. That's incredibly generous, but I honestly have no need for monetary donations.
-
-If you’d like to show your appreciation, consider donating to a charity of your choice instead. That way, the money goes where it’s really needed 🫶. If you do, I’d love to hear about it—feel free to email me at contact@breaktimer.app and let me know where you donated.
-
-### Why can't I see the app in the tray?
-
-Some operating systems, such as Linux distributions running plain Gnome (e.g. Fedora) or Pantheon (e.g. Elementary OS), don't support system tray icons. In this case, simply re-run the app to open the settings window. You will lose access to certain functionality only available in the tray menu, but at least this workaround lets you use the app.
-
-### Is there a way to control the app via the command line?
-
-On Linux, if you run the app via the command line there is some basic support for command line arguments:
-
-Disable breaks:
-
-```bash
-breaktimer disable
-```
-
-Enable breaks:
-
-```bash
-breaktimer enable
-```
-
-### How can I pass you my log files to help you debug an issue?
-
-You can find the log file for BreakTimer here:
-
-Linux: `/home/<USERNAME>/.config/BreakTimer/logs/main.log`
-
-macOS: `/Users/<USERNAME>/Library/Logs/BreakTimer/main.log`
-
-Windows: `C:\Users\<USERNAME>\AppData\Roaming\BreakTimer\logs/main.log`
-
-You can either upload this to a cloud service such as Dropbox or Google Drive and enable public sharing, or you can email the file as an attachment to contact@breaktimer.app. The log files do not contain any personally identifying information.
-
-Please try and include a timestamp for roughly when you have seen the issue so that I can find the relevant place in the log file.
-
-### How can I hard reset the app's data
-
-In case a bug has left the UI in an unrecoverable state, you can reset the app data by exiting the app, deleting the below folder, and starting the app again.
-
-Linux: `/home/<USERNAME>/.config/BreakTimer`
-
-macOS: `/Users/<USERNAME>/Library/Application Support/BreakTimer`
-
-Windows: `C:\Users\<USERNAME>\AppData\Roaming\BreakTimer`
+- Configurable work/break rhythm (defaults to 20 minutes / 20 seconds)
+- A pre-break widget that gives you a heads-up and a limited number of snoozes
+- Automatically pauses breaks while you're on a call (Meet, etc.) or in a
+  fullscreen video, and resumes shortly after
+- Resets your countdown after you've been idle, so breaks don't pile up while
+  you're away
+- Several break scenes (including a frosted "Blur" style) across all displays
+- Settings persist across restarts, with automatic migration from old
+  BreakTimer configs
 
 ## Development
 
-See [./DEVELOPMENT.md](DEVELOPMENT.md).
+```bash
+npm install
+npm run dev                    # start with hot reload
+npm test                       # run tests
+npm run format && npm run lint && npm run typecheck
+npm run build                  # build main + renderer
+npm run package                # produce release/Unwind.dmg
+```
+
+### The sentinel
+
+Unwind's call/fullscreen detection is powered by a small native helper,
+`unwind-sentinel`, compiled from Swift (`native/sentinel/main.swift`). It
+polls for microphone use, fullscreen apps, and screen capture so the app can
+tell when you're on a call or watching something fullscreen and pause breaks
+accordingly. It's compiled automatically as part of `npm run build` / `npm run dev`
+via `scripts/build-sentinel.js`; if `swiftc` isn't available, the build
+quietly skips it and the app runs without busy detection rather than failing.
+
+## License
+
+GPL-3.0-or-later. Forked from
+[BreakTimer](https://github.com/tom-james-watson/breaktimer-app)
+(GPL-3.0-or-later).

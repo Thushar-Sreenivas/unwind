@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Cross-platform Electron desktop app for managing periodic breaks. Runs as system tray application with notifications and fullscreen overlays.
+macOS-only Electron menu bar app implementing the 20-20-20 rule: brief, frequent breaks with a pre-break widget, call/fullscreen-aware pausing, and fullscreen break takeovers.
 
 ## Architecture
 
@@ -75,11 +75,7 @@ npm test                       # Run tests
 ### Packaging
 
 ```bash
-npm run package               # Package for current platform
-npm run package-all          # Package for all platforms
-npm run package-mac          # Package for macOS
-npm run package-win          # Package for Windows
-npm run package-linux        # Package for Linux
+npm run package               # Package for macOS (produces release/Unwind.dmg)
 ```
 
 ## Key Technologies

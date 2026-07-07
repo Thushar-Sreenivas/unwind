@@ -1,8 +1,8 @@
 {
-  "name": "breaktimer",
-  "version": "2.1.0",
-  "productName": "BreakTimer",
-  "description": "Manage periodic breaks",
+  "name": "unwind",
+  "version": "1.0.0",
+  "productName": "Unwind",
+  "description": "Twenty seconds of far away, every twenty minutes.",
   "scripts": {
     "build": "npm run build-sentinel && concurrently \"npm run build-main\" \"npm run build-renderer\"",
     "build-main": "webpack --config webpack.main.config.js",
@@ -15,14 +15,6 @@
     "format": "prettier --write .",
     "format-check": "prettier --check .",
     "package": "npm run build && electron-builder build --publish never --config.mac.identity=null --config.mac.target.target=dmg --config.mac.target.arch=arm64",
-    "package-all": "npm run build && electron-builder build -mwl",
-    "package-ci": "npm run postinstall && npm run build && electron-builder --publish always",
-    "package-linux": "npm run build && electron-builder build --linux",
-    "package-mac": "npm run build && electron-builder build --mac",
-    "package-win": "npm run build && electron-builder build --win --x64",
-    "publish-linux": "npm run postinstall && npm run build && electron-builder build --linux --publish always",
-    "publish-mac": "npm run postinstall && npm run build && electron-builder build --mac --publish always",
-    "publish-win": "npm run postinstall && npm run build && electron-builder build --win --x64 --publish always",
     "postinstall": "electron-builder install-app-deps",
     "start": "cross-env NODE_ENV=production electron ./app/main/dist/main.prod.js",
     "start-main-dev": "cross-env HOT=1 NODE_ENV=development electron app/main/index.dev.js",
@@ -31,16 +23,14 @@
   "license": "GPL-3.0-or-later",
   "main": "./app/main/dist/main.prod.js",
   "build": {
-    "productName": "BreakTimer",
+    "productName": "Unwind",
     "copyright": "Copyright © 2019 Thomas James Watson",
-    "appId": "com.tomjwatson.breaktimer",
+    "appId": "com.thushar.unwind",
     "files": [
       "!node_modules",
       "dist/renderer/",
       "app/renderer/sounds/",
       "app/renderer/preload.js",
-      "resources/icon.png",
-      "resources/tray/icon.png",
       "resources/tray/tray-iconTemplate.png",
       "resources/tray/tray-iconTemplate@2x.png",
       "resources/tray/tray-iconTemplate@3x.png",
@@ -111,46 +101,20 @@
       ],
       "sign": false
     },
-    "win": {
-      "target": [
-        "nsis"
-      ]
-    },
-    "linux": {
-      "target": [
-        "AppImage",
-        "snap",
-        "deb",
-        "rpm",
-        "tar.gz"
-      ],
-      "executableName": "breaktimer",
-      "category": "Utility"
-    },
-    "snap": {
-      "allowNativeWayland": true,
-      "autoStart": true
-    },
     "directories": {
       "buildResources": "resources",
       "output": "release"
-    },
-    "publish": {
-      "provider": "github",
-      "owner": "tom-james-watson",
-      "repo": "breaktimer-app",
-      "private": false
     }
   },
   "repository": {
     "type": "git",
-    "url": "git+ssh://git@github.com/tom-james-watson/breaktimer-app.git"
+    "url": "git+ssh://git@github.com/thushar/unwind.git"
   },
   "bugs": {
-    "url": "https://github.com/tom-james-watson/breaktimer-app/issues"
+    "url": "https://github.com/thushar/unwind/issues"
   },
-  "author": "Tom Watson <tom@tomjwatson.com>",
-  "homepage": "https://github.com/tom-james-watson/breaktimer-app",
+  "author": "Thushar <thushar@trypencil.com>",
+  "homepage": "https://github.com/thushar/unwind",
   "devDependencies": {
     "@types/auto-launch": "^5.0.2",
     "@types/howler": "^2.2.4",
@@ -169,7 +133,6 @@
     "electron-debug": "^4.1.0",
     "electron-devtools-installer": "^4.0.0",
     "electron-log": "^5.4.1",
-    "electron-updater": "^6.6.2",
     "eslint": "^9.31.0",
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^5.2.0",

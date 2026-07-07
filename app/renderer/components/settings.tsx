@@ -83,6 +83,7 @@ export default function Settings() {
 
   useEffect(() => {
     ipcRenderer.invokeGetSettings().then((s) => setSettings(s as SettingsType));
+    ipcRenderer.invokeSetAppInitialized();
   }, []);
 
   const update = useCallback((patch: Partial<SettingsType>) => {
