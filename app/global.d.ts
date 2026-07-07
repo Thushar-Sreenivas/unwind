@@ -1,6 +1,9 @@
 declare const ipcRenderer: {
-  invokeBreakPostpone: (action: string) => Promise<void>;
-  invokeGetAllowPostpone: () => Promise<boolean>;
+  invokeBreakLaunch: () => Promise<void>;
+  invokeBreakSnooze: (minutes: number) => Promise<void>;
+  invokeBreakSkip: () => Promise<void>;
+  invokeLockScreen: () => Promise<void>;
+  invokeGetSnoozesRemaining: () => Promise<number>;
   invokeGetBreakLength: () => Promise<number>;
   invokeGetSettings: () => Promise<unknown>;
   invokeEndSound: (type: string, volume?: number) => Promise<unknown>;

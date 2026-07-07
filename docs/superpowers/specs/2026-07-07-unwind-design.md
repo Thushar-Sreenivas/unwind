@@ -44,7 +44,7 @@ Ten seconds before a break, a frameless always-on-top widget fades in at the **t
 
 Work timer = 20:00 countdown. Three interruption classes:
 
-1. **Idle reset** (existing, tuned): idle/locked ≥ 5 min → in-progress *work* timer resets; fresh 20:00 on return. A break already on screen always runs to completion. No idle notification — silent. Threshold fixed at 5 min (no UI field).
+1. **Idle reset** (existing, tuned): idle/locked ≥ 5 min → in-progress _work_ timer resets; fresh 20:00 on return. A break already on screen always runs to completion. No idle notification — silent. Threshold fixed at 5 min (no UI field).
 2. **Busy pause** (new): while any enabled busy signal is active, the work countdown freezes (implemented by shifting `breakTime` forward each tick, same technique the code uses for sleep gaps). On signal clear, ~30s grace before resuming so a break doesn't slam in after hanging up. If busy starts during the 10s widget, the widget dismisses and the break defers until clear, then re-offers. Tray shows paused state ("Paused — in a meeting", dimmed icon).
 3. **Manual (tray):** Pause for 1h / until tomorrow / indefinitely; Start break now; Settings.
 
@@ -55,7 +55,7 @@ Precedence: break-in-progress finishes → busy pause beats scheduling → idle 
 Small Swift CLI (~150 lines, checked-in source, compiled by `swiftc` via npm build script; no Xcode project). Spawned once by the main process as a long-lived child; prints one JSON line every 2s:
 
 ```json
-{"micActive": true, "fullscreenApp": "com.apple.TV", "displayCaptured": false}
+{ "micActive": true, "fullscreenApp": "com.apple.TV", "displayCaptured": false }
 ```
 
 - **Mic/meeting:** CoreAudio `kAudioDevicePropertyDeviceIsRunningSomewhere` over input devices. Catches Zoom/Teams/Webex/Meet-in-browser without allowlists; no mic permission (flag only, no audio read).

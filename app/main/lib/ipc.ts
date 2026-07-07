@@ -1,4 +1,4 @@
-import { BrowserWindow, ipcMain, IpcMainInvokeEvent, screen } from "electron";
+import { BrowserWindow, ipcMain, IpcMainInvokeEvent } from "electron";
 import log from "electron-log";
 import { IpcChannel } from "../../types/ipc";
 import { Settings, SoundType } from "../../types/settings";
@@ -7,11 +7,13 @@ import {
   getBreakLengthSeconds,
   getSnoozesRemaining,
   getTimeSinceLastBreak,
+  launchBreakNow,
   skipBreak,
   snoozeBreak,
   startBreakTracking,
   wasStartedFromTray,
 } from "./breaks";
+import { lockScreen } from "./commands";
 import {
   getSettings,
   setSettings,
@@ -35,24 +37,33 @@ export function sendIpc(channel: IpcChannel, ...args: unknown[]): void {
   }
 }
 
-// TODO(Task 5): replace AllowPostponeGet/BreakPostpone with the real
-// SnoozesRemainingGet/BreakSnooze/BreakSkip channels driven by the widget UI.
-ipcMain.handle(IpcChannel.AllowPostponeGet, (): boolean => {
-  log.info(IpcChannel.AllowPostponeGet);
-  return getSnoozesRemaining() > 0;
+ipcMain.handle(IpcChannel.BreakLaunch, (): void => {
+  log.info(IpcChannel.BreakLaunch);
+  launchBreakNow();
 });
 
 ipcMain.handle(
-  IpcChannel.BreakPostpone,
-  (_event: IpcMainInvokeEvent, action?: string): void => {
-    log.info(IpcChannel.BreakPostpone);
-    if (action === "skipped") {
-      skipBreak();
-    } else if (getSnoozesRemaining() > 0) {
-      snoozeBreak(5);
-    }
+  IpcChannel.BreakSnooze,
+  (_event: IpcMainInvokeEvent, minutes: number): void => {
+    log.info(IpcChannel.BreakSnooze, minutes);
+    snoozeBreak(minutes);
   },
 );
+
+ipcMain.handle(IpcChannel.BreakSkip, (): void => {
+  log.info(IpcChannel.BreakSkip);
+  skipBreak();
+  sendIpc(IpcChannel.BreakEnd); // closes takeover windows via their close animation
+});
+
+ipcMain.handle(IpcChannel.LockScreen, (): void => {
+  log.info(IpcChannel.LockScreen);
+  lockScreen();
+});
+
+ipcMain.handle(IpcChannel.SnoozesRemainingGet, (): number => {
+  return getSnoozesRemaining();
+});
 
 ipcMain.handle(IpcChannel.BreakStart, (): void => {
   log.info(IpcChannel.BreakStart);
@@ -100,21 +111,6 @@ ipcMain.handle(IpcChannel.BreakLengthGet, (): number => {
   log.info(IpcChannel.BreakLengthGet);
   return getBreakLengthSeconds();
 });
-
-ipcMain.handle(
-  IpcChannel.BreakWindowResize,
-  (event: IpcMainInvokeEvent): void => {
-    log.info(IpcChannel.BreakWindowResize);
-    const window = BrowserWindow.fromWebContents(event.sender);
-    if (window) {
-      const display = screen.getDisplayNearestPoint(window.getBounds());
-
-      // TODO(Task 7): revisit once break.tsx backdrop handling is rewritten.
-      window.setSize(display.bounds.width, display.bounds.height);
-      window.setPosition(display.bounds.x, display.bounds.y);
-    }
-  },
-);
 
 ipcMain.handle(IpcChannel.TimeSinceLastBreakGet, (): number | null => {
   log.info(IpcChannel.TimeSinceLastBreakGet);

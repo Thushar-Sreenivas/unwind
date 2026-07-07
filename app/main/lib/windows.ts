@@ -1,14 +1,21 @@
 import { app, BrowserWindow, screen } from "electron";
 import log from "electron-log";
 import path from "path";
+import { BackgroundStyle } from "../../types/settings";
 import { endPopupBreak } from "./breaks";
+import { getSettings } from "./store";
 
 let settingsWindow: BrowserWindow | null = null;
 let soundsWindow: BrowserWindow | null = null;
+let widgetWindow: BrowserWindow | null = null;
 let breakWindows: BrowserWindow[] = [];
 
+const WIDGET_WIDTH = 360;
+const WIDGET_HEIGHT = 140;
+const WIDGET_MARGIN = 16;
+
 const getBrowserWindowUrl = (
-  page: "settings" | "sounds" | "break",
+  page: "settings" | "sounds" | "break" | "widget",
   windowId?: number,
 ): string => {
   const windowParam = windowId !== undefined ? `&windowId=${windowId}` : "";
@@ -30,6 +37,9 @@ export function getWindows(): BrowserWindow[] {
   if (soundsWindow !== null) {
     windows.push(soundsWindow);
   }
+  if (widgetWindow !== null) {
+    windows.push(widgetWindow);
+  }
   windows.push(...breakWindows);
   return windows;
 }
@@ -41,12 +51,12 @@ export function createSettingsWindow(): void {
   }
 
   settingsWindow = new BrowserWindow({
-    title: "BreakTimer — Settings",
+    title: "Unwind — Settings",
     show: false,
     width: 580,
     minWidth: 580,
-    height: 625 + (process.platform === "win32" ? 40 : 0),
-    minHeight: 625 + (process.platform === "win32" ? 40 : 0),
+    height: 625,
+    minHeight: 625,
     autoHideMenuBar: true,
     icon:
       process.env.NODE_ENV === "development"
@@ -83,9 +93,51 @@ export function createSettingsWindow(): void {
   });
 }
 
-// TODO(Task 5): implement the real pre-break widget window.
-export function createWidgetWindow(): void {}
-export function closeWidgetWindow(): void {}
+export function createWidgetWindow(): void {
+  if (widgetWindow) return;
+
+  const cursor = screen.getCursorScreenPoint();
+  const display = screen.getDisplayNearestPoint(cursor);
+
+  widgetWindow = new BrowserWindow({
+    show: false,
+    frame: false,
+    transparent: true,
+    hasShadow: false,
+    resizable: false,
+    focusable: false,
+    skipTaskbar: true,
+    x:
+      display.workArea.x +
+      display.workArea.width -
+      WIDGET_WIDTH -
+      WIDGET_MARGIN,
+    y: display.workArea.y + WIDGET_MARGIN,
+    width: WIDGET_WIDTH,
+    height: WIDGET_HEIGHT,
+    webPreferences: {
+      devTools: true,
+      preload: path.join(__dirname, "../../renderer/preload.js"),
+    },
+  });
+
+  widgetWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  widgetWindow.setAlwaysOnTop(true, "screen-saver");
+  app.dock?.hide();
+
+  widgetWindow.loadURL(getBrowserWindowUrl("widget"));
+  widgetWindow.on("ready-to-show", () => widgetWindow?.showInactive());
+  widgetWindow.on("closed", () => {
+    widgetWindow = null;
+  });
+}
+
+export function closeWidgetWindow(): void {
+  if (widgetWindow && !widgetWindow.isDestroyed()) {
+    widgetWindow.close();
+  }
+  widgetWindow = null;
+}
 
 export function createSoundsWindow(): void {
   soundsWindow = new BrowserWindow({
@@ -101,25 +153,25 @@ export function createSoundsWindow(): void {
 }
 
 export function createBreakWindows(): void {
-  // TODO(Task 5): rewrite window sizing/layout for the Unwind break UI.
-  const notificationWidth = 450;
+  const settings = getSettings();
+  const useVibrancy = settings.backgroundStyle === BackgroundStyle.Blur;
 
   const displays = screen.getAllDisplays();
   for (let windowIndex = 0; windowIndex < displays.length; windowIndex++) {
     const display = displays[windowIndex];
-    const notificationHeight = 80;
     const breakWindow = new BrowserWindow({
       show: false,
-      autoHideMenuBar: true,
       frame: false,
-      x: display.bounds.x + display.bounds.width / 2 - notificationWidth / 2,
-      y: display.bounds.y + 50,
-      width: notificationWidth,
-      height: notificationHeight,
-      resizable: false,
-      focusable: false,
       transparent: true,
       hasShadow: false,
+      resizable: false,
+      focusable: false,
+      skipTaskbar: true,
+      x: display.bounds.x,
+      y: display.bounds.y,
+      width: display.bounds.width,
+      height: display.bounds.height,
+      ...(useVibrancy ? { vibrancy: "hud" as const } : {}),
       webPreferences: {
         devTools: true,
         preload: path.join(__dirname, "../../renderer/preload.js"),
@@ -127,34 +179,16 @@ export function createBreakWindows(): void {
     });
 
     breakWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
-    breakWindow.setAlwaysOnTop(true);
+    breakWindow.setAlwaysOnTop(true, "screen-saver");
     breakWindow.setFullScreenable(false);
     breakWindow.moveTop();
-
-    if (process.platform === "darwin") {
-      // setVisibleOnAllWorkspaces seems to have a bug that causes the dock to
-      // unhide when called.
-      app.dock?.hide();
-    }
+    app.dock?.hide();
 
     breakWindow.loadURL(getBrowserWindowUrl("break", windowIndex));
-
-    breakWindow.on("ready-to-show", () => {
-      if (!breakWindow) {
-        throw new Error('"breakWindow" is not defined');
-      }
-
-      // Show as inactive to avoid stealing focus
-      breakWindow.showInactive();
-    });
+    breakWindow.on("ready-to-show", () => breakWindow.showInactive());
 
     breakWindow.on("closed", () => {
-      if (process.platform === "darwin") {
-        // Ensure that focus is returned to the previous app when break windows
-        // close.
-        app.hide();
-      }
-
+      app.hide();
       for (const win of breakWindows) {
         if (!win.isDestroyed()) {
           try {

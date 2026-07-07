@@ -8,7 +8,7 @@ import { createDarkerRgba } from "./break/utils";
 export default function Break() {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [countingDown, setCountingDown] = useState(true);
-  const [allowPostpone, setAllowPostpone] = useState<boolean | null>(null);
+  const [snoozesRemaining, setSnoozesRemaining] = useState<number | null>(null);
   const [timeSinceLastBreak, setTimeSinceLastBreak] = useState<number | null>(
     null,
   );
@@ -20,15 +20,15 @@ export default function Break() {
 
   useEffect(() => {
     const init = async () => {
-      const [allowPostpone, settings, timeSince, startedFromTray] =
+      const [snoozesRemaining, settings, timeSince, startedFromTray] =
         await Promise.all([
-          ipcRenderer.invokeGetAllowPostpone(),
+          ipcRenderer.invokeGetSnoozesRemaining(),
           ipcRenderer.invokeGetSettings() as Promise<Settings>,
           ipcRenderer.invokeGetTimeSinceLastBreak(),
           ipcRenderer.invokeWasStartedFromTray(),
         ]);
 
-      setAllowPostpone(allowPostpone);
+      setSnoozesRemaining(snoozesRemaining);
       setSettings(settings);
       setTimeSinceLastBreak(timeSince);
 
@@ -69,18 +69,6 @@ export default function Break() {
   }, []);
 
   useEffect(() => {
-    if (!countingDown) {
-      // Resize window to full screen for break phase
-      const renderer = ipcRenderer as typeof ipcRenderer & {
-        invokeBreakWindowResize?: () => Promise<void>;
-      };
-      if (renderer.invokeBreakWindowResize) {
-        renderer.invokeBreakWindowResize();
-      }
-    }
-  }, [countingDown, settings]);
-
-  useEffect(() => {
     if (closing) {
       setTimeout(() => {
         window.close();
@@ -89,12 +77,14 @@ export default function Break() {
   }, [closing]);
 
   const handlePostponeBreak = useCallback(async () => {
-    await ipcRenderer.invokeBreakPostpone("snoozed");
+    // TODO(Task 7): snooze duration is not yet chosen by the user; hardcode
+    // the interim 5-minute snooze.
+    await ipcRenderer.invokeBreakSnooze(5);
     setClosing(true);
   }, []);
 
   const handleSkipBreak = useCallback(async () => {
-    await ipcRenderer.invokeBreakPostpone("skipped");
+    await ipcRenderer.invokeBreakSkip();
     setClosing(true);
   }, []);
 
@@ -112,7 +102,7 @@ export default function Break() {
     await ipcRenderer.invokeBreakEnd();
   }, [settings]);
 
-  if (settings === null || allowPostpone === null) {
+  if (settings === null || snoozesRemaining === null) {
     return null;
   }
 
@@ -130,7 +120,7 @@ export default function Break() {
             onStartBreakNow={handleStartBreakNow}
             // TODO(Task 7): postpone/skip toggles are not yet part of the
             // Unwind settings schema; hardcode interim values.
-            postponeBreakEnabled={allowPostpone}
+            postponeBreakEnabled={snoozesRemaining > 0}
             skipBreakEnabled={true}
             timeSinceLastBreak={timeSinceLastBreak}
             textColor="#ffffff"

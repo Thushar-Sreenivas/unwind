@@ -5,6 +5,7 @@ import { BreakTime } from "../../types/breaks";
 import { IDLE_RESET_SECONDS, Settings } from "../../types/settings";
 import { getBusyState } from "./busy";
 import { BusyReason } from "./busy-state";
+import { runBreakHook } from "./commands";
 import { SnoozeCycle } from "./snooze";
 import { getSettings } from "./store";
 import { buildTray } from "./tray";
@@ -167,6 +168,7 @@ export function skipBreak(): void {
   snoozeCycle.reset();
   havingBreak = false;
   widgetOpen = false;
+  closeWidgetWindow();
   scheduleNextBreak();
 }
 
@@ -187,6 +189,7 @@ export function launchBreakNow(): void {
   closeWidgetWindow();
   log.info("Break launching");
   createBreakWindows();
+  runBreakHook(getSettings());
   buildTray();
 }
 

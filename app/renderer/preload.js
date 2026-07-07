@@ -12,11 +12,20 @@ process.once("loaded", () => {
   contextBridge.exposeInMainWorld("processEnv", { ...process.env });
   contextBridge.exposeInMainWorld("processPlatform", process.platform);
   contextBridge.exposeInMainWorld("ipcRenderer", {
-    invokeBreakPostpone: (action) => {
-      return ipcRenderer.invoke("BREAK_POSTPONE", action);
+    invokeBreakLaunch: () => {
+      return ipcRenderer.invoke("BREAK_LAUNCH");
     },
-    invokeGetAllowPostpone: () => {
-      return ipcRenderer.invoke("ALLOW_POSTPONE_GET");
+    invokeBreakSnooze: (minutes) => {
+      return ipcRenderer.invoke("BREAK_SNOOZE", minutes);
+    },
+    invokeBreakSkip: () => {
+      return ipcRenderer.invoke("BREAK_SKIP");
+    },
+    invokeLockScreen: () => {
+      return ipcRenderer.invoke("LOCK_SCREEN");
+    },
+    invokeGetSnoozesRemaining: () => {
+      return ipcRenderer.invoke("SNOOZES_REMAINING_GET");
     },
     invokeGetBreakLength: () => {
       return ipcRenderer.invoke("BREAK_LENGTH_GET");
@@ -32,9 +41,6 @@ process.once("loaded", () => {
     },
     invokeSetSettings: (settings) => {
       return ipcRenderer.invoke("SETTINGS_SET", settings);
-    },
-    invokeBreakWindowResize: () => {
-      return ipcRenderer.invoke("BREAK_WINDOW_RESIZE");
     },
     invokeGetTimeSinceLastBreak: () => {
       return ipcRenderer.invoke("TIME_SINCE_LAST_BREAK_GET");
