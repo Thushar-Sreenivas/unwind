@@ -4,10 +4,11 @@ import { IpcChannel } from "../../types/ipc";
 import { Settings, SoundType } from "../../types/settings";
 import {
   completeBreakTracking,
-  getAllowPostpone,
   getBreakLengthSeconds,
+  getSnoozesRemaining,
   getTimeSinceLastBreak,
-  postponeBreak,
+  skipBreak,
+  snoozeBreak,
   startBreakTracking,
   wasStartedFromTray,
 } from "./breaks";
@@ -34,16 +35,22 @@ export function sendIpc(channel: IpcChannel, ...args: unknown[]): void {
   }
 }
 
+// TODO(Task 5): replace AllowPostponeGet/BreakPostpone with the real
+// SnoozesRemainingGet/BreakSnooze/BreakSkip channels driven by the widget UI.
 ipcMain.handle(IpcChannel.AllowPostponeGet, (): boolean => {
   log.info(IpcChannel.AllowPostponeGet);
-  return getAllowPostpone();
+  return getSnoozesRemaining() > 0;
 });
 
 ipcMain.handle(
   IpcChannel.BreakPostpone,
   (_event: IpcMainInvokeEvent, action?: string): void => {
     log.info(IpcChannel.BreakPostpone);
-    postponeBreak(action);
+    if (action === "skipped") {
+      skipBreak();
+    } else {
+      snoozeBreak(5);
+    }
   },
 );
 

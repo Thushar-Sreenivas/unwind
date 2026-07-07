@@ -83,6 +83,10 @@ export function createSettingsWindow(): void {
   });
 }
 
+// TODO(Task 5): implement the real pre-break widget window.
+export function createWidgetWindow(): void {}
+export function closeWidgetWindow(): void {}
+
 export function createSoundsWindow(): void {
   soundsWindow = new BrowserWindow({
     show: false,

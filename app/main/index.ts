@@ -4,6 +4,7 @@ import log from "electron-log";
 import { autoUpdater } from "electron-updater";
 import { setAutoLauch } from "./lib/auto-launch";
 import { initBreaks } from "./lib/breaks";
+import { initBusy } from "./lib/busy";
 import "./lib/ipc";
 import { showNotification } from "./lib/notifications";
 import { getAppInitialized } from "./lib/store";
@@ -144,6 +145,7 @@ app.on("ready", async () => {
   }
 
   initBreaks();
+  initBusy();
   initTray();
   createSoundsWindow();
 

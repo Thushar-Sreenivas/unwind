@@ -3,17 +3,25 @@ import log from "electron-log";
 import moment from "moment";
 import { BreakTime } from "../../types/breaks";
 import { IDLE_RESET_SECONDS, Settings } from "../../types/settings";
+import { getBusyState } from "./busy";
+import { BusyReason } from "./busy-state";
+import { SnoozeCycle } from "./snooze";
 import { getSettings } from "./store";
 import { buildTray } from "./tray";
-import { createBreakWindows } from "./windows";
+import {
+  closeWidgetWindow,
+  createBreakWindows,
+  createWidgetWindow,
+} from "./windows";
 
-// TODO(Task 4): replace with real snooze duration options (SNOOZE_OPTIONS_MINUTES).
-const SNOOZE_LENGTH_SECONDS = 5 * 60;
+const snoozeCycle = new SnoozeCycle();
+let pausedRemainingMs: number | null = null;
+let pauseReason: BusyReason | null = null;
+let widgetOpen = false;
 
 let powerMonitor: PowerMonitor;
 let breakTime: BreakTime = null;
 let havingBreak = false;
-let postponedCount = 0;
 let idleStart: Date | null = null;
 let lockStart: Date | null = null;
 let lastTick: Date | null = null;
@@ -56,6 +64,7 @@ export function resetTimeSinceLastBreak(context: string): void {
 function markBreakCompleted(context: string): void {
   resetTimeSinceLastBreak(context);
   currentBreakStartTime = null;
+  snoozeCycle.reset();
 }
 
 export function completeBreakTracking(breakDurationMs: number): void {
@@ -95,24 +104,22 @@ function getBreakSeconds(): number {
   return getSecondsFromSettings(settings.breakFrequencySeconds);
 }
 
-export function scheduleNextBreak(isPostpone = false): void {
+export function scheduleNextBreak(): void {
   const settings: Settings = getSettings();
 
   if (idleStart) {
     idleStart = null;
-    postponedCount = 0;
+    snoozeCycle.reset();
 
     resetTimeSinceLastBreak("Break auto-detected via idle reset");
   }
 
-  const seconds = isPostpone
-    ? SNOOZE_LENGTH_SECONDS
-    : settings.breakFrequencySeconds;
+  const seconds = settings.breakFrequencySeconds;
 
   breakTime = moment().add(seconds, "seconds");
 
   log.info(
-    `Scheduling next break [isPostpone=${isPostpone}] [seconds=${seconds}] [frequency=${settings.breakFrequencySeconds}] [scheduledFor=${breakTime.format("HH:mm:ss")}]`,
+    `Scheduling next break [seconds=${seconds}] [frequency=${settings.breakFrequencySeconds}] [scheduledFor=${breakTime.format("HH:mm:ss")}]`,
   );
 
   buildTray();
@@ -132,7 +139,6 @@ export function endPopupBreak(): void {
 
   // If there's no future break scheduled, create a normal break
   if (!existingBreakTime || existingBreakTime <= now) {
-    postponedCount = 0;
     breakTime = null;
     scheduleNextBreak();
   }
@@ -141,35 +147,46 @@ export function endPopupBreak(): void {
   buildTray();
 }
 
-export function getAllowPostpone(): boolean {
-  return true;
+export function getSnoozesRemaining(): number {
+  return snoozeCycle.remaining();
 }
 
-export function postponeBreak(action = "snoozed"): void {
-  postponedCount++;
+export function snoozeBreak(minutes: number): void {
+  snoozeCycle.snooze();
   havingBreak = false;
-  log.info(`Break ${action} [count=${postponedCount}]`);
+  widgetOpen = false;
+  closeWidgetWindow();
+  breakTime = moment().add(minutes, "minutes");
+  log.info(
+    `Break snoozed [minutes=${minutes}] [remaining=${snoozeCycle.remaining()}]`,
+  );
+  buildTray();
+}
 
-  if (action === "skipped") {
-    log.info("Creating break with normal frequency");
-    scheduleNextBreak();
-  } else {
-    log.info("Creating break with postpone length");
-    scheduleNextBreak(true);
-  }
+export function skipBreak(): void {
+  snoozeCycle.reset();
+  havingBreak = false;
+  widgetOpen = false;
+  scheduleNextBreak();
 }
 
 function doBreak(): void {
-  havingBreak = true;
-
-  log.info(`Break started`);
-
-  if (startedFromTray) {
-    startBreakTracking();
+  if (getBusyState().busy) {
+    // Defer: hold the break pending; the pause branch in tick() manages it.
+    return;
   }
+  havingBreak = true;
+  widgetOpen = true;
+  log.info("Pre-break widget opening");
+  createWidgetWindow();
+  buildTray();
+}
 
+export function launchBreakNow(): void {
+  widgetOpen = false;
+  closeWidgetWindow();
+  log.info("Break launching");
   createBreakWindows();
-
   buildTray();
 }
 
@@ -241,9 +258,42 @@ export function wasStartedFromTray(): boolean {
   return startedFromTray;
 }
 
+function isBreakOnScreen(): boolean {
+  return havingBreak && !widgetOpen;
+}
+
+export function getPauseReason(): BusyReason | null {
+  return pausedRemainingMs !== null ? pauseReason : null;
+}
+
 function tick(): void {
   try {
     const shouldHaveBreak = checkShouldHaveBreak();
+
+    const busyState = getBusyState();
+
+    if (busyState.busy && !isBreakOnScreen()) {
+      pauseReason = busyState.reason;
+      if (widgetOpen) {
+        // A call started during the lead-in: withdraw the offer quietly.
+        widgetOpen = false;
+        havingBreak = false;
+        closeWidgetWindow();
+        breakTime = moment();
+      }
+      if (breakTime) {
+        if (pausedRemainingMs === null) {
+          pausedRemainingMs = Math.max(breakTime.diff(moment()), 0);
+          buildTray(); // reflect paused state once
+        }
+        breakTime = moment().add(pausedRemainingMs, "milliseconds");
+      }
+      return;
+    } else if (pausedRemainingMs !== null) {
+      pausedRemainingMs = null;
+      pauseReason = null;
+      buildTray();
+    }
 
     // This can happen if the computer is put to sleep. In this case, we want
     // to skip the break if the time the computer was unresponsive was greater
