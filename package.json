@@ -4,10 +4,11 @@
   "productName": "BreakTimer",
   "description": "Manage periodic breaks",
   "scripts": {
-    "build": "concurrently \"npm run build-main\" \"npm run build-renderer\"",
+    "build": "npm run build-sentinel && concurrently \"npm run build-main\" \"npm run build-renderer\"",
     "build-main": "webpack --config webpack.main.config.js",
     "build-renderer": "vite build",
-    "dev": "concurrently \"npm run start-renderer-dev\" \"npm run start-main-dev\"",
+    "build-sentinel": "node scripts/build-sentinel.js",
+    "dev": "npm run build-sentinel && concurrently \"npm run start-renderer-dev\" \"npm run start-main-dev\"",
     "lint": "cross-env NODE_ENV=development eslint --max-warnings=0 --cache --ext .js,.ts,.tsx .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
@@ -60,6 +61,10 @@
       {
         "from": "resources/tray",
         "to": "tray"
+      },
+      {
+        "from": "resources/sentinel",
+        "to": "sentinel"
       }
     ],
     "asar": true,

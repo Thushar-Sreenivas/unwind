@@ -21,5 +21,7 @@ dist
 # dotenv
 .env
 
+resources/sentinel/
+
 .claude
 .superpowers
