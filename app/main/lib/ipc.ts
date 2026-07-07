@@ -46,7 +46,9 @@ ipcMain.handle(
   IpcChannel.BreakSnooze,
   (_event: IpcMainInvokeEvent, minutes: number): void => {
     log.info(IpcChannel.BreakSnooze, minutes);
-    snoozeBreak(minutes);
+    if (getSnoozesRemaining() > 0) {
+      snoozeBreak(minutes);
+    }
   },
 );
 
