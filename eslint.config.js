@@ -134,6 +134,7 @@ module.exports = [
       "dist/**",
       "package.json",
       "eslint.config.js",
+      "vitest.config.ts",
     ],
   },
 ];

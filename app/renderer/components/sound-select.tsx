@@ -35,11 +35,9 @@ export function SoundSelect({
         </SelectTrigger>
         <SelectContent>
           <SelectItem value={SoundType.None}>None</SelectItem>
-          <SelectItem value={SoundType.Gong}>Gong</SelectItem>
-          <SelectItem value={SoundType.Blip}>Blip</SelectItem>
-          <SelectItem value={SoundType.Bloop}>Bloop</SelectItem>
-          <SelectItem value={SoundType.Ping}>Ping</SelectItem>
-          <SelectItem value={SoundType.Scifi}>Sci-fi</SelectItem>
+          <SelectItem value={SoundType.Chime}>Chime</SelectItem>
+          <SelectItem value={SoundType.Tide}>Tide</SelectItem>
+          <SelectItem value={SoundType.Wood}>Wood</SelectItem>
         </SelectContent>
       </Select>
       {value !== SoundType.None && (

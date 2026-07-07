@@ -101,24 +101,10 @@ ipcMain.handle(
     const window = BrowserWindow.fromWebContents(event.sender);
     if (window) {
       const display = screen.getDisplayNearestPoint(window.getBounds());
-      const settings = getSettings();
 
-      if (settings.showBackdrop) {
-        // Fullscreen for backdrop mode
-        window.setSize(display.bounds.width, display.bounds.height);
-        window.setPosition(display.bounds.x, display.bounds.y);
-      } else {
-        // Centered window for no backdrop mode
-        const windowWidth = 500;
-        const windowHeight = 300;
-        const centerX =
-          display.bounds.x + display.bounds.width / 2 - windowWidth / 2;
-        const centerY =
-          display.bounds.y + display.bounds.height / 2 - windowHeight / 2;
-
-        window.setSize(windowWidth, windowHeight);
-        window.setPosition(centerX, centerY);
-      }
+      // TODO(Task 7): revisit once break.tsx backdrop handling is rewritten.
+      window.setSize(display.bounds.width, display.bounds.height);
+      window.setPosition(display.bounds.x, display.bounds.y);
     }
   },
 );

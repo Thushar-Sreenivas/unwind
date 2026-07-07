@@ -2,27 +2,13 @@ import { PowerMonitor } from "electron";
 import log from "electron-log";
 import moment from "moment";
 import { BreakTime } from "../../types/breaks";
-import { IpcChannel } from "../../types/ipc";
-import {
-  DayConfig,
-  NotificationType,
-  Settings,
-  SoundType,
-} from "../../types/settings";
-import { sendIpc } from "./ipc";
-import { showNotification } from "./notifications";
+import { IDLE_RESET_SECONDS, Settings } from "../../types/settings";
 import { getSettings } from "./store";
 import { buildTray } from "./tray";
 import { createBreakWindows } from "./windows";
 
-// Helper function to strip HTML tags from text
-function stripHtml(html: string): string {
-  // First convert <br> tags to spaces
-  return html
-    .replace(/<br\s*\/?>/gi, " ")
-    .replace(/<[^>]*>/g, "")
-    .trim();
-}
+// TODO(Task 4): replace with real snooze duration options (SNOOZE_OPTIONS_MINUTES).
+const SNOOZE_LENGTH_SECONDS = 5 * 60;
 
 let powerMonitor: PowerMonitor;
 let breakTime: BreakTime = null;
@@ -96,18 +82,12 @@ export function completeBreakTracking(breakDurationMs: number): void {
   currentBreakStartTime = null;
 }
 
-function zeroPad(n: number) {
-  const nStr = String(n);
-  return nStr.length === 1 ? `0${nStr}` : nStr;
-}
-
 function getSecondsFromSettings(seconds: number): number {
   return seconds || 1; // can't be 0
 }
 
 function getIdleResetSeconds(): number {
-  const settings: Settings = getSettings();
-  return getSecondsFromSettings(settings.idleResetLengthSeconds);
+  return getSecondsFromSettings(IDLE_RESET_SECONDS);
 }
 
 function getBreakSeconds(): number {
@@ -115,42 +95,10 @@ function getBreakSeconds(): number {
   return getSecondsFromSettings(settings.breakFrequencySeconds);
 }
 
-function createIdleNotification() {
-  const settings: Settings = getSettings();
-
-  if (!settings.idleResetEnabled || idleStart === null) {
-    return;
-  }
-
-  let idleSeconds = Number(((+new Date() - +idleStart) / 1000).toFixed(0));
-  let idleMinutes = 0;
-  let idleHours = 0;
-
-  if (idleSeconds > 60) {
-    idleMinutes = Math.floor(idleSeconds / 60);
-    idleSeconds -= idleMinutes * 60;
-  }
-
-  if (idleMinutes > 60) {
-    idleHours = Math.floor(idleMinutes / 60);
-    idleMinutes -= idleHours * 60;
-  }
-
-  if (settings.idleResetNotification) {
-    showNotification(
-      "Break automatically detected",
-      `Away for ${zeroPad(idleHours)}:${zeroPad(idleMinutes)}:${zeroPad(
-        idleSeconds,
-      )}`,
-    );
-  }
-}
-
 export function scheduleNextBreak(isPostpone = false): void {
   const settings: Settings = getSettings();
 
   if (idleStart) {
-    createIdleNotification();
     idleStart = null;
     postponedCount = 0;
 
@@ -158,13 +106,13 @@ export function scheduleNextBreak(isPostpone = false): void {
   }
 
   const seconds = isPostpone
-    ? settings.postponeLengthSeconds
+    ? SNOOZE_LENGTH_SECONDS
     : settings.breakFrequencySeconds;
 
   breakTime = moment().add(seconds, "seconds");
 
   log.info(
-    `Scheduling next break [isPostpone=${isPostpone}] [seconds=${seconds}] [postponeLength=${settings.postponeLengthSeconds}] [frequency=${settings.breakFrequencySeconds}] [scheduledFor=${breakTime.format("HH:mm:ss")}]`,
+    `Scheduling next break [isPostpone=${isPostpone}] [seconds=${seconds}] [frequency=${settings.breakFrequencySeconds}] [scheduledFor=${breakTime.format("HH:mm:ss")}]`,
   );
 
   buildTray();
@@ -194,8 +142,7 @@ export function endPopupBreak(): void {
 }
 
 export function getAllowPostpone(): boolean {
-  const settings = getSettings();
-  return !settings.postponeLimit || postponedCount < settings.postponeLimit;
+  return true;
 }
 
 export function postponeBreak(action = "snoozed"): void {
@@ -215,70 +162,19 @@ export function postponeBreak(action = "snoozed"): void {
 function doBreak(): void {
   havingBreak = true;
 
-  const settings: Settings = getSettings();
-  log.info(`Break started [type=${settings.notificationType}]`);
+  log.info(`Break started`);
 
-  if (
-    settings.notificationType === NotificationType.Notification ||
-    settings.immediatelyStartBreaks ||
-    startedFromTray
-  ) {
+  if (startedFromTray) {
     startBreakTracking();
   }
 
-  if (settings.notificationType === NotificationType.Notification) {
-    showNotification("Time for a break!", stripHtml(settings.breakMessage));
-    if (settings.soundType !== SoundType.None) {
-      sendIpc(
-        IpcChannel.SoundStartPlay,
-        settings.soundType,
-        settings.breakSoundVolume,
-      );
-    }
-    markBreakCompleted("Break completed [type=notification]");
-    havingBreak = false;
-    scheduleNextBreak();
-  }
-
-  if (settings.notificationType === NotificationType.Popup) {
-    createBreakWindows();
-  }
+  createBreakWindows();
 
   buildTray();
 }
 
-function checkInWorkingHoursAt(now: moment.Moment, settings: Settings): boolean {
-  if (!settings.workingHoursEnabled) {
-    return true;
-  }
-
-  const currentMinutes = now.hours() * 60 + now.minutes();
-  const dayOfWeek = now.day();
-
-  const dayMap: { [key: number]: DayConfig["key"] } = {
-    0: "workingHoursSunday",
-    1: "workingHoursMonday",
-    2: "workingHoursTuesday",
-    3: "workingHoursWednesday",
-    4: "workingHoursThursday",
-    5: "workingHoursFriday",
-    6: "workingHoursSaturday",
-  };
-
-  const todaySettings = settings[dayMap[dayOfWeek]];
-
-  if (!todaySettings.enabled) {
-    return false;
-  }
-
-  return todaySettings.ranges.some(
-    (range) =>
-      currentMinutes >= range.fromMinutes && currentMinutes <= range.toMinutes,
-  );
-}
-
 export function checkInWorkingHours(): boolean {
-  return checkInWorkingHoursAt(moment(), getSettings());
+  return true;
 }
 
 enum IdleState {
@@ -347,17 +243,6 @@ export function wasStartedFromTray(): boolean {
 
 function tick(): void {
   try {
-    const settings = getSettings();
-    const now = moment();
-    const inWorkingHours = checkInWorkingHoursAt(now, settings);
-    const wasInWorkingHours = lastTick
-      ? checkInWorkingHoursAt(moment(lastTick), settings)
-      : inWorkingHours;
-
-    if (!wasInWorkingHours && inWorkingHours) {
-      resetTimeSinceLastBreak("Reset time since last break [working-hours]");
-    }
-
     const shouldHaveBreak = checkShouldHaveBreak();
 
     // This can happen if the computer is put to sleep. In this case, we want

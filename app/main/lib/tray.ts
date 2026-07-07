@@ -3,12 +3,10 @@ import log from "electron-log";
 import moment from "moment";
 import path from "path";
 import packageJson from "../../../package.json";
-import { TrayTextMode } from "../../types/settings";
 import {
   checkIdle,
   checkInWorkingHours,
   getBreakTime,
-  getTimeSinceLastCompletedBreak,
   isHavingBreak,
   startBreakNow,
 } from "./breaks";
@@ -79,28 +77,16 @@ function formatCompactDuration(seconds: number): string {
 function getTrayTitle(): string | null {
   const settings = getSettings();
 
-  if (!settings.trayTextEnabled) return null;
   if (!settings.breaksEnabled) return null;
   if (!checkInWorkingHours()) return null;
   if (isHavingBreak()) return null;
 
-  switch (settings.trayTextMode) {
-    case TrayTextMode.TimeToNextBreak: {
-      const breakTime = getBreakTime();
+  const breakTime = getBreakTime();
 
-      if (breakTime === null) return null;
+  if (breakTime === null) return null;
 
-      const secondsLeft = Math.max(breakTime.diff(moment(), "seconds"), 0);
-      return ` ${formatCompactDuration(secondsLeft)}`;
-    }
-    case TrayTextMode.TimeSinceLastBreak: {
-      const secondsSinceLastBreak = getTimeSinceLastCompletedBreak();
-      if (secondsSinceLastBreak === null) return null;
-      return ` ${formatCompactDuration(secondsSinceLastBreak)}`;
-    }
-    default:
-      return null;
-  }
+  const secondsLeft = Math.max(breakTime.diff(moment(), "seconds"), 0);
+  return ` ${formatCompactDuration(secondsLeft)}`;
 }
 
 export function buildTray(): void {
@@ -220,11 +206,6 @@ export function buildTray(): void {
     {
       label: `Disabled for ${getDisableTimeRemaining()}`,
       visible: disableEndTime !== null && !breaksEnabled,
-      enabled: false,
-    },
-    {
-      label: `Outside of working hours`,
-      visible: !inWorkingHours,
       enabled: false,
     },
     {

@@ -32,8 +32,9 @@ export default function Break() {
       setSettings(settings);
       setTimeSinceLastBreak(timeSince);
 
-      // Skip the countdown if immediately start breaks is enabled or started from tray
-      if (settings.immediatelyStartBreaks || startedFromTray) {
+      // TODO(Task 7): immediatelyStartBreaks is not yet part of the Unwind
+      // settings schema; skip the countdown only when started from tray.
+      if (startedFromTray) {
         setCountingDown(false);
       }
 
@@ -127,17 +128,13 @@ export default function Break() {
             onPostponeBreak={handlePostponeBreak}
             onSkipBreak={handleSkipBreak}
             onStartBreakNow={handleStartBreakNow}
-            postponeBreakEnabled={
-              settings.postponeBreakEnabled &&
-              allowPostpone &&
-              !settings.immediatelyStartBreaks
-            }
-            skipBreakEnabled={
-              settings.skipBreakEnabled && !settings.immediatelyStartBreaks
-            }
+            // TODO(Task 7): postpone/skip toggles are not yet part of the
+            // Unwind settings schema; hardcode interim values.
+            postponeBreakEnabled={allowPostpone}
+            skipBreakEnabled={true}
             timeSinceLastBreak={timeSinceLastBreak}
-            textColor={settings.textColor}
-            backgroundColor={settings.backgroundColor}
+            textColor="#ffffff"
+            backgroundColor="#1c1022"
           />
         )}
       </div>
@@ -146,11 +143,11 @@ export default function Break() {
 
   return (
     <div className="h-full flex items-center justify-center relative">
-      {settings.showBackdrop && (
+      {
         <motion.div
           className="absolute inset-0"
           animate={{
-            opacity: closing ? 0 : settings.backdropOpacity,
+            opacity: closing ? 0 : 0.9,
           }}
           initial={{ opacity: 0 }}
           transition={{
@@ -158,10 +155,10 @@ export default function Break() {
             delay: closing ? 0.3 : 0,
           }}
           style={{
-            backgroundColor: createDarkerRgba(settings.backgroundColor, 1),
+            backgroundColor: createDarkerRgba("#1c1022", 1),
           }}
         />
-      )}
+      }
       <motion.div
         className="flex flex-col justify-center items-center relative p-6 text-balance focus:outline-none w-[500px] rounded-xl"
         animate={{
@@ -174,18 +171,20 @@ export default function Break() {
           ease: [0.25, 0.46, 0.45, 0.94], // easeOutQuart
         }}
         style={{
-          color: settings.textColor,
-          backgroundColor: settings.backgroundColor,
+          color: "#ffffff",
+          backgroundColor: "#1c1022",
         }}
       >
         {ready && (
+          // TODO(Task 7): breakTitle/breakMessage/endBreakEnabled are not yet
+          // part of the Unwind settings schema; hardcode interim values.
           <BreakProgress
-            breakMessage={settings.breakMessage}
-            breakTitle={settings.breakTitle}
-            endBreakEnabled={settings.endBreakEnabled}
+            breakMessage=""
+            breakTitle="Unwind"
+            endBreakEnabled={true}
             onEndBreak={handleEndBreak}
             settings={settings}
-            textColor={settings.textColor}
+            textColor="#ffffff"
             isClosing={closing}
             sharedBreakEndTime={sharedBreakEndTime}
           />

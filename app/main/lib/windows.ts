@@ -2,7 +2,6 @@ import { app, BrowserWindow, screen } from "electron";
 import log from "electron-log";
 import path from "path";
 import { endPopupBreak } from "./breaks";
-import { getSettings } from "./store";
 
 let settingsWindow: BrowserWindow | null = null;
 let soundsWindow: BrowserWindow | null = null;
@@ -98,14 +97,8 @@ export function createSoundsWindow(): void {
 }
 
 export function createBreakWindows(): void {
-  const settings = getSettings();
-
-  let buttonCount = 1;
-  if (settings.postponeBreakEnabled) buttonCount++;
-  if (settings.skipBreakEnabled) buttonCount++;
-
-  const notificationWidth =
-    450 + (buttonCount - 1) * 50 + (buttonCount === 3 ? 20 : 0);
+  // TODO(Task 5): rewrite window sizing/layout for the Unwind break UI.
+  const notificationWidth = 450;
 
   const displays = screen.getAllDisplays();
   for (let windowIndex = 0; windowIndex < displays.length; windowIndex++) {
