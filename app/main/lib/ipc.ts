@@ -48,7 +48,7 @@ ipcMain.handle(
     log.info(IpcChannel.BreakPostpone);
     if (action === "skipped") {
       skipBreak();
-    } else {
+    } else if (getSnoozesRemaining() > 0) {
       snoozeBreak(5);
     }
   },
