@@ -1,184 +1,150 @@
 import { motion } from "framer-motion";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Settings, SoundType } from "../../types/settings";
-import { BreakNotification } from "./break/break-notification";
-import { BreakProgress } from "./break/break-progress";
-import { createDarkerRgba } from "./break/utils";
+import { BREAK_COPY, pick } from "./break/copy";
+import Scene from "./break/scene";
+
+function formatSeconds(totalSeconds: number): string {
+  const mins = Math.floor(totalSeconds / 60);
+  const secs = totalSeconds % 60;
+  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+}
 
 export default function Break() {
   const [settings, setSettings] = useState<Settings | null>(null);
-  const [countingDown, setCountingDown] = useState(true);
-  const [snoozesRemaining, setSnoozesRemaining] = useState<number | null>(null);
-  const [timeSinceLastBreak, setTimeSinceLastBreak] = useState<number | null>(
-    null,
-  );
-  const [ready, setReady] = useState(false);
+  const [endTime, setEndTime] = useState<number | null>(null);
+  const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
   const [closing, setClosing] = useState(false);
-  const [sharedBreakEndTime, setSharedBreakEndTime] = useState<number | null>(
-    null,
-  );
+  const [clock, setClock] = useState("");
+  const startedRef = useRef(false);
+  const seed = useMemo(() => Math.floor(Math.random() * 10_000), []);
+  const copy = useMemo(() => pick(BREAK_COPY, seed), [seed]);
+
+  const isPrimary = useMemo(() => {
+    const windowId = new URLSearchParams(window.location.search).get(
+      "windowId",
+    );
+    return windowId === "0" || windowId === null;
+  }, []);
 
   useEffect(() => {
     const init = async () => {
-      const [snoozesRemaining, settings, timeSince, startedFromTray] =
-        await Promise.all([
-          ipcRenderer.invokeGetSnoozesRemaining(),
-          ipcRenderer.invokeGetSettings() as Promise<Settings>,
-          ipcRenderer.invokeGetTimeSinceLastBreak(),
-          ipcRenderer.invokeWasStartedFromTray(),
-        ]);
-
-      setSnoozesRemaining(snoozesRemaining);
-      setSettings(settings);
-      setTimeSinceLastBreak(timeSince);
-
-      // TODO(Task 7): immediatelyStartBreaks is not yet part of the Unwind
-      // settings schema; skip the countdown only when started from tray.
-      if (startedFromTray) {
-        setCountingDown(false);
+      const loaded = (await ipcRenderer.invokeGetSettings()) as Settings;
+      setSettings(loaded);
+      // Primary window owns the shared timeline and the start sound.
+      if (isPrimary && !startedRef.current) {
+        startedRef.current = true;
+        if (loaded.soundType !== SoundType.None) {
+          ipcRenderer.invokeStartSound(
+            loaded.soundType,
+            loaded.breakSoundVolume,
+          );
+        }
+        await ipcRenderer.invokeBreakStart();
       }
-
-      setReady(true);
     };
 
-    // Listen for break start broadcasts from other windows
-    const handleBreakStart = (breakEndTime: number) => {
-      setSharedBreakEndTime(breakEndTime);
-      setCountingDown(false);
+    ipcRenderer.onBreakStart((breakEndTime: number) =>
+      setEndTime(breakEndTime),
+    );
+    ipcRenderer.onBreakEnd(() => setClosing(true));
+    init();
+  }, [isPrimary]);
+
+  // Countdown against the shared end time.
+  useEffect(() => {
+    if (endTime === null) return;
+    const update = () => {
+      const left = Math.max(Math.ceil((endTime - Date.now()) / 1000), 0);
+      setSecondsLeft(left);
+      if (left === 0 && isPrimary) {
+        const s = settings;
+        if (s && s.soundType !== SoundType.None) {
+          ipcRenderer.invokeEndSound(s.soundType, s.breakSoundVolume);
+        }
+        ipcRenderer.invokeBreakEnd();
+      }
     };
+    update();
+    const interval = setInterval(update, 250);
+    return () => clearInterval(interval);
+  }, [endTime, isPrimary, settings]);
 
-    // Listen for break end broadcasts from other windows
-    const handleBreakEnd = () => {
-      setClosing(true);
-    };
-
-    ipcRenderer.onBreakStart(handleBreakStart);
-    ipcRenderer.onBreakEnd(handleBreakEnd);
-
-    // Delay or the window displays incorrectly.
-    // FIXME: work out why and how to avoid this.
-    setTimeout(init, 1000);
-  }, []);
-
-  const handleCountdownOver = useCallback(() => {
-    setCountingDown(false);
-  }, []);
-
-  const handleStartBreakNow = useCallback(async () => {
-    await ipcRenderer.invokeBreakStart();
+  // Wall clock chip.
+  useEffect(() => {
+    const update = () =>
+      setClock(
+        new Date().toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+        }),
+      );
+    update();
+    const interval = setInterval(update, 1000);
+    return () => clearInterval(interval);
   }, []);
 
   useEffect(() => {
-    if (closing) {
-      setTimeout(() => {
-        window.close();
-      }, 500);
-    }
+    if (closing) setTimeout(() => window.close(), 700);
   }, [closing]);
 
-  const handlePostponeBreak = useCallback(async () => {
-    // TODO(Task 7): snooze duration is not yet chosen by the user; hardcode
-    // the interim 5-minute snooze.
-    await ipcRenderer.invokeBreakSnooze(5);
-    setClosing(true);
-  }, []);
-
-  const handleSkipBreak = useCallback(async () => {
-    await ipcRenderer.invokeBreakSkip();
-    setClosing(true);
-  }, []);
-
-  const handleEndBreak = useCallback(async () => {
-    // Only play end sound from primary window
-    const urlParams = new URLSearchParams(window.location.search);
-    const windowId = urlParams.get("windowId");
-    const isPrimary = windowId === "0" || windowId === null;
-
-    if (isPrimary && settings && settings?.soundType !== SoundType.None) {
-      ipcRenderer.invokeEndSound(settings.soundType, settings.breakSoundVolume);
+  const handleSkip = useCallback(() => ipcRenderer.invokeBreakSkip(), []);
+  const handleLock = useCallback(async () => {
+    // Lock counts as taking the break.
+    const s = settings;
+    if (s) {
+      await ipcRenderer.invokeCompleteBreakTracking(
+        s.breakLengthSeconds * 1000,
+      );
     }
-
-    // Broadcast to all windows to start their closing animations
+    await ipcRenderer.invokeLockScreen();
     await ipcRenderer.invokeBreakEnd();
   }, [settings]);
 
-  if (settings === null || snoozesRemaining === null) {
-    return null;
-  }
-
-  if (countingDown) {
-    return (
-      <div
-        className="h-full flex items-center justify-center"
-        style={{ backgroundColor: "transparent" }}
-      >
-        {ready && !closing && (
-          <BreakNotification
-            onCountdownOver={handleCountdownOver}
-            onPostponeBreak={handlePostponeBreak}
-            onSkipBreak={handleSkipBreak}
-            onStartBreakNow={handleStartBreakNow}
-            // TODO(Task 7): postpone/skip toggles are not yet part of the
-            // Unwind settings schema; hardcode interim values.
-            postponeBreakEnabled={snoozesRemaining > 0}
-            skipBreakEnabled={true}
-            timeSinceLastBreak={timeSinceLastBreak}
-            textColor="#ffffff"
-            backgroundColor="#1c1022"
-          />
-        )}
-      </div>
-    );
-  }
+  if (settings === null) return null;
 
   return (
-    <div className="h-full flex items-center justify-center relative">
-      {
-        <motion.div
-          className="absolute inset-0"
-          animate={{
-            opacity: closing ? 0 : 0.9,
-          }}
-          initial={{ opacity: 0 }}
-          transition={{
-            duration: 0.5,
-            delay: closing ? 0.3 : 0,
-          }}
-          style={{
-            backgroundColor: createDarkerRgba("#1c1022", 1),
-          }}
-        />
-      }
+    <div className="relative h-full w-full overflow-hidden text-white">
+      <Scene style={settings.backgroundStyle} seed={seed} />
+
       <motion.div
-        className="flex flex-col justify-center items-center relative p-6 text-balance focus:outline-none w-[500px] rounded-xl"
-        animate={{
-          opacity: closing ? 0 : 1,
-          y: closing ? -20 : 0,
-        }}
-        initial={{ opacity: 0, y: -20 }}
-        transition={{
-          duration: 0.5,
-          ease: [0.25, 0.46, 0.45, 0.94], // easeOutQuart
-        }}
-        style={{
-          color: "#ffffff",
-          backgroundColor: "#1c1022",
-        }}
+        className="relative flex h-full flex-col items-center justify-between py-10"
+        initial={{ opacity: 0, scale: 0.98 }}
+        animate={{ opacity: closing ? 0 : 1, scale: closing ? 0.98 : 1 }}
+        transition={{ duration: 0.6, ease: "easeOut" }}
       >
-        {ready && (
-          // TODO(Task 7): breakTitle/breakMessage/endBreakEnabled are not yet
-          // part of the Unwind settings schema; hardcode interim values.
-          <BreakProgress
-            breakMessage=""
-            breakTitle="Unwind"
-            endBreakEnabled={true}
-            onEndBreak={handleEndBreak}
-            settings={settings}
-            textColor="#ffffff"
-            isClosing={closing}
-            sharedBreakEndTime={sharedBreakEndTime}
-          />
-        )}
+        <div className="rounded-full bg-white/10 px-4 py-1.5 text-sm text-white/70 tabular backdrop-blur-md">
+          {clock}
+        </div>
+
+        <div className="flex flex-col items-center text-center px-8">
+          <h1 className="font-rounded text-6xl font-semibold tracking-tight text-white/95">
+            {copy.headline}
+          </h1>
+          <p className="mt-5 max-w-xl text-xl text-white/70">{copy.sub}</p>
+          <div className="mt-10 h-px w-24 bg-white/25" />
+          <div
+            className="mt-8 text-7xl font-light text-white/90 tabular"
+            style={{ animation: "unwind-breathe 5s ease-in-out infinite" }}
+          >
+            {formatSeconds(secondsLeft ?? settings.breakLengthSeconds)}
+          </div>
+        </div>
+
+        <div className="flex gap-3">
+          <button
+            onClick={handleSkip}
+            className="rounded-full bg-white/10 px-6 py-2.5 text-sm text-white/60 backdrop-blur-md transition-colors hover:bg-white/20 hover:text-white/90"
+          >
+            Skip break
+          </button>
+          <button
+            onClick={handleLock}
+            className="rounded-full bg-white/10 px-6 py-2.5 text-sm text-white/60 backdrop-blur-md transition-colors hover:bg-white/20 hover:text-white/90"
+          >
+            Lock screen
+          </button>
+        </div>
       </motion.div>
     </div>
   );

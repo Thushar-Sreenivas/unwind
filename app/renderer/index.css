@@ -217,3 +217,53 @@ body {
     font-family: inherit;
   }
 }
+
+:root {
+  --unwind-ink: #1c1022;
+  --unwind-amber: #e08d5a;
+  --unwind-rose: #d96a8f;
+  --unwind-violet: #7b5ea7;
+  --unwind-apricot: #f2a679;
+}
+
+.font-rounded {
+  font-family: ui-rounded, "SF Pro Rounded", "Inter", sans-serif;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes unwind-drift-a {
+  0% {
+    transform: translate(-12%, -8%) scale(1);
+  }
+  50% {
+    transform: translate(10%, 6%) scale(1.15);
+  }
+  100% {
+    transform: translate(-12%, -8%) scale(1);
+  }
+}
+
+@keyframes unwind-drift-b {
+  0% {
+    transform: translate(14%, 10%) scale(1.1);
+  }
+  50% {
+    transform: translate(-8%, -12%) scale(0.95);
+  }
+  100% {
+    transform: translate(14%, 10%) scale(1.1);
+  }
+}
+
+@keyframes unwind-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.02);
+  }
+}
