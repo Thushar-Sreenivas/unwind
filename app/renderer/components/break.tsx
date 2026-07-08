@@ -1,14 +1,10 @@
+import NumberFlow, { NumberFlowGroup } from "@number-flow/react";
 import { motion } from "framer-motion";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { defaultSettings, Settings, SoundType } from "../../types/settings";
 import { BREAK_COPY, pick } from "./break/copy";
+import { pillMotion, riseIn, staggerChildren } from "../lib/motion";
 import Scene from "./break/scene";
-
-function formatSeconds(totalSeconds: number): string {
-  const mins = Math.floor(totalSeconds / 60);
-  const secs = totalSeconds % 60;
-  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
-}
 
 export default function Break() {
   const [settings, setSettings] = useState<Settings | null>(null);
@@ -107,6 +103,12 @@ export default function Break() {
     if (closing) setTimeout(() => window.close(), 700);
   }, [closing]);
 
+  const [snoozesRemaining, setSnoozesRemaining] = useState<number | null>(null);
+
+  useEffect(() => {
+    ipcRenderer.invokeGetSnoozesRemaining().then(setSnoozesRemaining);
+  }, []);
+
   const handleSkip = useCallback(() => ipcRenderer.invokeBreakSkip(), []);
   const handleLock = useCallback(async () => {
     // Lock counts as taking the break.
@@ -122,52 +124,134 @@ export default function Break() {
 
   if (settings === null) return null;
 
+  const mins = Math.floor((secondsLeft ?? settings.breakLengthSeconds) / 60);
+  const secs = (secondsLeft ?? settings.breakLengthSeconds) % 60;
+  const endingSoon = secondsLeft !== null && secondsLeft <= 5;
+
   return (
     <div className="relative h-full w-full overflow-hidden text-white">
-      <Scene
-        style={settings.backgroundStyle}
-        seed={seed}
-        themeId={settings.theme}
-      />
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: closing ? 0 : 1 }}
+        transition={{ duration: 0.8, ease: "easeOut" }}
+        className="absolute inset-0"
+      >
+        <Scene
+          style={settings.backgroundStyle}
+          seed={seed}
+          themeId={settings.theme}
+        />
+      </motion.div>
 
       <motion.div
         className="relative flex h-full flex-col items-center justify-between py-10"
-        initial={{ opacity: 0, scale: 0.98 }}
-        animate={{ opacity: closing ? 0 : 1, scale: closing ? 0.98 : 1 }}
-        transition={{ duration: 0.6, ease: "easeOut" }}
+        variants={staggerChildren(0.3)}
+        initial="hidden"
+        animate={closing ? "hidden" : "visible"}
       >
-        <div className="rounded-full bg-white/10 px-4 py-1.5 text-sm text-white/70 tabular backdrop-blur-md">
+        <motion.div
+          variants={riseIn}
+          className="flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-sm text-white/70 tabular backdrop-blur-md"
+        >
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+            <circle
+              cx="7"
+              cy="7"
+              r="6"
+              stroke="currentColor"
+              strokeWidth="1.2"
+            />
+            <path
+              d="M7 4v3l2 1.5"
+              stroke="currentColor"
+              strokeWidth="1.2"
+              strokeLinecap="round"
+            />
+          </svg>
           {clock}
-        </div>
+        </motion.div>
 
-        <div className="flex flex-col items-center text-center px-8">
-          <h1 className="font-rounded text-6xl font-semibold tracking-tight text-white/95">
+        <div className="flex flex-col items-center px-8 text-center">
+          <motion.h1
+            variants={riseIn}
+            className="font-rounded text-6xl font-semibold tracking-tight text-white/95"
+          >
             {copy.headline}
-          </h1>
-          <p className="mt-5 max-w-xl text-xl text-white/70">{copy.sub}</p>
-          <div className="mt-10 h-px w-24 bg-white/25" />
-          <div
-            className="mt-8 text-7xl font-light text-white/90 tabular"
-            style={{ animation: "unwind-breathe 5s ease-in-out infinite" }}
+          </motion.h1>
+          <motion.p
+            variants={riseIn}
+            className="mt-5 max-w-xl text-xl text-white/70"
           >
-            {formatSeconds(secondsLeft ?? settings.breakLengthSeconds)}
-          </div>
+            {copy.sub}
+          </motion.p>
+          <motion.div
+            variants={riseIn}
+            className="mt-10 h-px w-24 bg-white/25"
+          />
+          <motion.div
+            variants={riseIn}
+            className="relative mt-8 text-7xl font-light tabular"
+            animate={{ opacity: endingSoon ? 1 : 0.9 }}
+          >
+            <div
+              className="absolute inset-0 -z-10 rounded-full"
+              style={{
+                background:
+                  "radial-gradient(ellipse, rgba(255,255,255,0.14), transparent 70%)",
+                filter: "blur(30px)",
+                transform: "scale(1.6)",
+                animation: "unwind-breathe 4s ease-in-out infinite",
+              }}
+            />
+            <NumberFlowGroup>
+              <NumberFlow
+                value={mins}
+                format={{ minimumIntegerDigits: 2 }}
+                trend={-1}
+              />
+              <span className="mx-0.5 text-white/60">:</span>
+              <NumberFlow
+                value={secs}
+                format={{ minimumIntegerDigits: 2 }}
+                trend={-1}
+              />
+            </NumberFlowGroup>
+          </motion.div>
         </div>
 
-        <div className="flex gap-3">
-          <button
-            onClick={handleSkip}
-            className="rounded-full bg-white/10 px-6 py-2.5 text-sm text-white/60 backdrop-blur-md transition-colors hover:bg-white/20 hover:text-white/90"
-          >
-            Skip break
-          </button>
-          <button
-            onClick={handleLock}
-            className="rounded-full bg-white/10 px-6 py-2.5 text-sm text-white/60 backdrop-blur-md transition-colors hover:bg-white/20 hover:text-white/90"
-          >
-            Lock screen
-          </button>
-        </div>
+        <motion.div
+          variants={riseIn}
+          className="flex flex-col items-center gap-3"
+        >
+          <div className="flex gap-3">
+            <motion.button
+              {...pillMotion}
+              onClick={handleSkip}
+              className="flex items-center gap-2 rounded-full border border-white/10 bg-white/10 px-6 py-2.5 text-sm text-white/70 backdrop-blur-md transition-colors hover:bg-white/20 hover:text-white/95 focus-visible:outline-2 focus-visible:outline-[var(--unwind-apricot)]"
+            >
+              <span aria-hidden>≫</span> Skip break
+            </motion.button>
+            <motion.button
+              {...pillMotion}
+              onClick={handleLock}
+              className="flex items-center gap-2 rounded-full border border-white/10 bg-white/10 px-6 py-2.5 text-sm text-white/70 backdrop-blur-md transition-colors hover:bg-white/20 hover:text-white/95 focus-visible:outline-2 focus-visible:outline-[var(--unwind-apricot)]"
+            >
+              <span aria-hidden>🔒</span> Lock screen
+            </motion.button>
+          </div>
+          <div className="flex flex-col items-center gap-1 text-xs text-white/40">
+            {snoozesRemaining !== null && (
+              <span>{snoozesRemaining} snoozes available</span>
+            )}
+            <span>
+              Press{" "}
+              <kbd className="rounded-md border border-white/20 bg-white/10 px-1.5 py-0.5 font-sans text-[10px] text-white/60">
+                Esc
+              </kbd>{" "}
+              twice to skip
+            </span>
+          </div>
+        </motion.div>
       </motion.div>
     </div>
   );
