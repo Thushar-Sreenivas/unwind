@@ -9,6 +9,7 @@ import {
   getBreakTime,
   getPauseReason,
   isHavingBreak,
+  snoozeBreak,
   startBreakNow,
 } from "./breaks";
 import { BusyReason } from "./busy-state";
@@ -120,6 +121,30 @@ export function buildTray(): void {
   const disableIndefinitely = (): void => {
     log.info("Disabled breaks indefinitely");
     setBreaksEnabled(false);
+  };
+
+  const togglePostureReminder = (): void => {
+    settings = getSettings();
+    setSettings({
+      ...settings,
+      postureReminder: {
+        ...settings.postureReminder,
+        enabled: !settings.postureReminder.enabled,
+      },
+    });
+    buildTray();
+  };
+
+  const toggleBlinkReminder = (): void => {
+    settings = getSettings();
+    setSettings({
+      ...settings,
+      blinkReminder: {
+        ...settings.blinkReminder,
+        enabled: !settings.blinkReminder.enabled,
+      },
+    });
+    buildTray();
   };
 
   const disableBreaksFor = (duration: number): void => {
@@ -241,6 +266,27 @@ export function buildTray(): void {
         log.info("Start break now selected");
         startBreakNow();
       },
+    },
+    {
+      label: "Snooze next break",
+      enabled: breakTime !== null && inWorkingHours && !havingBreak,
+      submenu: [
+        { label: "+5 minutes", click: () => snoozeBreak(5) },
+        { label: "+15 minutes", click: () => snoozeBreak(15) },
+      ],
+    },
+    { type: "separator" },
+    {
+      label: "Posture reminders",
+      type: "checkbox",
+      checked: settings.postureReminder.enabled,
+      click: togglePostureReminder,
+    },
+    {
+      label: "Blink reminders",
+      type: "checkbox",
+      checked: settings.blinkReminder.enabled,
+      click: toggleBlinkReminder,
     },
     { type: "separator" },
     { label: "Settings...", click: createSettingsWindow },
