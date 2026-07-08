@@ -124,7 +124,11 @@ export default function Break() {
 
   return (
     <div className="relative h-full w-full overflow-hidden text-white">
-      <Scene style={settings.backgroundStyle} seed={seed} />
+      <Scene
+        style={settings.backgroundStyle}
+        seed={seed}
+        themeId={settings.theme}
+      />
 
       <motion.div
         className="relative flex h-full flex-col items-center justify-between py-10"

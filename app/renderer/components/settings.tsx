@@ -189,7 +189,7 @@ export default function Settings() {
                 // Vibrancy can't render in a preview; suggest it.
                 <div className="h-full w-full bg-gradient-to-br from-white/25 to-white/5 backdrop-blur" />
               ) : (
-                <Scene style={style} seed={2} />
+                <Scene style={style} seed={2} themeId={settings.theme} />
               )}
             </div>
             <span className="absolute bottom-1.5 left-0 right-0 text-center text-xs text-white/85">

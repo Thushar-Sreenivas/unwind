@@ -1,18 +1,21 @@
 import { BackgroundStyle } from "../../../types/settings";
+import { getTheme } from "../../lib/themes";
+import Blobs from "./scenes/blobs";
+import Mesh from "./scenes/mesh";
 
 interface SceneProps {
   style: BackgroundStyle;
   seed: number;
+  themeId?: string;
 }
 
 // Ambient background layer for the break takeover and settings previews.
-export default function Scene({ style, seed }: SceneProps) {
+export default function Scene({ style, seed, themeId }: SceneProps) {
+  const theme = getTheme(themeId);
+
   if (style === BackgroundStyle.Solid) {
     return (
-      <div
-        className="absolute inset-0"
-        style={{ background: "var(--unwind-ink)" }}
-      />
+      <div className="absolute inset-0" style={{ background: theme.ink }} />
     );
   }
 
@@ -26,58 +29,9 @@ export default function Scene({ style, seed }: SceneProps) {
     );
   }
 
-  const hueShift = (seed % 5) * 8 - 16; // -16..16deg variety per break
+  if (style === BackgroundStyle.Fluid) {
+    return <Mesh theme={theme} />;
+  }
 
-  return (
-    <div
-      className="absolute inset-0 overflow-hidden"
-      style={{
-        background: "var(--unwind-ink)",
-        filter: `hue-rotate(${hueShift}deg)`,
-      }}
-    >
-      <div
-        className="absolute rounded-full"
-        style={{
-          width: "80vmax",
-          height: "80vmax",
-          left: "-15vmax",
-          top: "-20vmax",
-          background:
-            "radial-gradient(circle at 40% 40%, var(--unwind-amber), transparent 65%)",
-          opacity: 0.75,
-          filter: "blur(60px)",
-          animation: "unwind-drift-a 24s ease-in-out infinite",
-        }}
-      />
-      <div
-        className="absolute rounded-full"
-        style={{
-          width: "70vmax",
-          height: "70vmax",
-          right: "-10vmax",
-          bottom: "-25vmax",
-          background:
-            "radial-gradient(circle at 60% 60%, var(--unwind-violet), transparent 65%)",
-          opacity: 0.8,
-          filter: "blur(60px)",
-          animation: "unwind-drift-b 30s ease-in-out infinite",
-        }}
-      />
-      <div
-        className="absolute rounded-full"
-        style={{
-          width: "55vmax",
-          height: "55vmax",
-          left: "30%",
-          top: "35%",
-          background:
-            "radial-gradient(circle, var(--unwind-rose), transparent 60%)",
-          opacity: 0.5,
-          filter: "blur(80px)",
-          animation: "unwind-drift-a 36s ease-in-out infinite reverse",
-        }}
-      />
-    </div>
-  );
+  return <Blobs theme={theme} seed={seed} />;
 }
