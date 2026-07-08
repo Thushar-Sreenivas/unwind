@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { spring } from "../lib/motion";
 import {
   BackgroundStyle,
   HookMode,
@@ -16,6 +18,16 @@ const SOUND_OPTIONS = [
   { value: SoundType.Chime, label: "Chime" },
   { value: SoundType.Tide, label: "Tide" },
   { value: SoundType.Wood, label: "Wood" },
+];
+
+type SectionId = "breaks" | "appearance" | "reminders" | "sounds" | "advanced";
+
+const SECTIONS: { id: SectionId; label: string; icon: string }[] = [
+  { id: "breaks", label: "Breaks", icon: "◷" },
+  { id: "appearance", label: "Appearance", icon: "✦" },
+  { id: "reminders", label: "Reminders", icon: "☺" },
+  { id: "sounds", label: "Sounds", icon: "♪" },
+  { id: "advanced", label: "Advanced", icon: "⚙" },
 ];
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
@@ -77,9 +89,15 @@ function Stepper({
   );
 }
 
+interface SectionProps {
+  settings: SettingsType;
+  update: (patch: Partial<SettingsType>) => void;
+}
+
 export default function Settings() {
   const [settings, setSettings] = useState<SettingsType | null>(null);
   const saveTimer = useRef<NodeJS.Timeout | null>(null);
+  const [section, setSection] = useState<SectionId>("breaks");
 
   useEffect(() => {
     ipcRenderer.invokeGetSettings().then((s) => setSettings(s as SettingsType));
@@ -102,14 +120,70 @@ export default function Settings() {
 
   return (
     <div
-      className="h-full overflow-y-auto px-8 pb-8 text-white"
+      className="flex h-full text-white"
       style={{ background: "var(--unwind-ink)" }}
     >
-      <h1 className="font-rounded pt-8 text-2xl font-semibold">Unwind</h1>
-      <p className="mt-1 text-sm text-white/50">
-        Twenty seconds of far away, every twenty minutes.
-      </p>
+      <nav className="flex w-44 shrink-0 flex-col gap-1 border-r border-white/8 p-3 pt-8">
+        <h1 className="font-rounded mb-4 px-3 text-lg font-semibold">Unwind</h1>
+        {SECTIONS.map(({ id, label, icon }) => (
+          <button
+            key={id}
+            onClick={() => setSection(id)}
+            className={`relative flex items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm transition-colors ${
+              section === id
+                ? "text-white"
+                : "text-white/55 hover:text-white/85"
+            }`}
+          >
+            {section === id && (
+              <motion.div
+                layoutId="settings-active-pill"
+                className="absolute inset-0 rounded-lg bg-white/10"
+                transition={spring}
+              />
+            )}
+            <span className="relative w-4 text-center" aria-hidden>
+              {icon}
+            </span>
+            <span className="relative">{label}</span>
+          </button>
+        ))}
+      </nav>
 
+      <main className="flex-1 overflow-y-auto px-7 pb-8 pt-8">
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={section}
+            initial={{ opacity: 0, x: 8 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -8 }}
+            transition={{ duration: 0.18, ease: "easeOut" }}
+          >
+            {section === "breaks" && (
+              <BreaksSection settings={settings} update={update} />
+            )}
+            {section === "appearance" && (
+              <AppearanceSection settings={settings} update={update} />
+            )}
+            {section === "reminders" && (
+              <RemindersSection settings={settings} update={update} />
+            )}
+            {section === "sounds" && (
+              <SoundsSection settings={settings} update={update} />
+            )}
+            {section === "advanced" && (
+              <AdvancedSection settings={settings} update={update} />
+            )}
+          </motion.div>
+        </AnimatePresence>
+      </main>
+    </div>
+  );
+}
+
+function BreaksSection({ settings, update }: SectionProps) {
+  return (
+    <>
       <SectionTitle>Rhythm</SectionTitle>
       <div className="space-y-2">
         <Row label="Work between breaks">
@@ -167,6 +241,14 @@ export default function Settings() {
           />
         </Row>
       </div>
+    </>
+  );
+}
+
+function AppearanceSection({ settings, update }: SectionProps) {
+  return (
+    <>
+      <SectionTitle>Theme</SectionTitle>
 
       <SectionTitle>Scene</SectionTitle>
       <div className="grid grid-cols-3 gap-3">
@@ -198,7 +280,18 @@ export default function Settings() {
           </button>
         ))}
       </div>
+    </>
+  );
+}
 
+function RemindersSection(props: SectionProps) {
+  void props;
+  return null;
+}
+
+function SoundsSection({ settings, update }: SectionProps) {
+  return (
+    <>
       <SectionTitle>Sound</SectionTitle>
       <div className="space-y-2">
         <div className="grid grid-cols-4 gap-2">
@@ -236,7 +329,13 @@ export default function Settings() {
           </div>
         </Row>
       </div>
+    </>
+  );
+}
 
+function AdvancedSection({ settings, update }: SectionProps) {
+  return (
+    <>
       <SectionTitle>When a break starts</SectionTitle>
       <div className="space-y-2">
         <div className="flex gap-1 rounded-xl bg-white/5 p-1">
@@ -273,6 +372,6 @@ export default function Settings() {
       </div>
 
       <p className="mt-10 text-center text-xs text-white/30">Unwind v1.0</p>
-    </div>
+    </>
   );
 }
