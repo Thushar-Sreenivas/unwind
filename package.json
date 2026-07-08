@@ -29,7 +29,6 @@
     "files": [
       "!node_modules",
       "dist/renderer/",
-      "app/renderer/sounds/",
       "app/renderer/preload.js",
       "resources/tray/tray-iconTemplate.png",
       "resources/tray/tray-iconTemplate@2x.png",
