@@ -55,6 +55,9 @@ export function getWindows(): BrowserWindow[] {
   if (cursorWindow !== null) {
     windows.push(cursorWindow);
   }
+  if (reminderWindow !== null) {
+    windows.push(reminderWindow);
+  }
   windows.push(...breakWindows);
   return windows;
 }

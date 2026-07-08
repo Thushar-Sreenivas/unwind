@@ -1,4 +1,5 @@
 import { Toaster } from "@/components/ui/sonner";
+import { MotionConfig } from "framer-motion";
 import Break from "./break";
 import CursorCountdown from "./cursor-countdown";
 import Reminder from "./reminder";
@@ -11,7 +12,10 @@ export default function Main() {
   const page = params.get("page");
 
   return (
-    <>
+    // "user" defers to the OS prefers-reduced-motion signal: framer-motion
+    // animations degrade to instant/fade automatically when it's set,
+    // with no behavior change otherwise.
+    <MotionConfig reducedMotion="user">
       {page === "settings" && <Settings />}
       {page === "sounds" && <Sounds />}
       {page === "break" && <Break />}
@@ -19,6 +23,6 @@ export default function Main() {
       {page === "cursor" && <CursorCountdown />}
       {page === "reminder" && <Reminder />}
       <Toaster />
-    </>
+    </MotionConfig>
   );
 }

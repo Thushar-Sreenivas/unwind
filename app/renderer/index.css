@@ -229,3 +229,10 @@ body {
     transform: scale(1.02);
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  [style*="unwind-drift"],
+  [style*="unwind-breathe"] {
+    animation: none !important;
+  }
+}

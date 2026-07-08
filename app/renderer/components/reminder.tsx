@@ -1,5 +1,6 @@
 import { motion } from "framer-motion";
 import { useEffect, useMemo, useState } from "react";
+import { springBouncy } from "../lib/motion";
 
 const REMINDERS = {
   posture: {
@@ -80,7 +81,7 @@ export default function Reminder() {
           ? { opacity: 0, scale: 0.95, y: 4 }
           : { opacity: 1, scale: 1, y: 0 }
       }
-      transition={{ type: "spring", stiffness: 260, damping: 20 }}
+      transition={springBouncy}
     >
       <div className="flex h-12 w-12 items-center justify-center rounded-full bg-white/90 shadow-md">
         {type === "posture" ? <PostureIcon /> : <BlinkIcon />}

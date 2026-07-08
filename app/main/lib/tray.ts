@@ -20,6 +20,7 @@ import {
   setSettings,
 } from "./store";
 import { closeBreakWindows, createSettingsWindow } from "./windows";
+import { SNOOZE_OPTIONS_MINUTES } from "../../types/settings";
 
 let tray: Tray;
 let lastMinsLeft = 0;
@@ -270,10 +271,10 @@ export function buildTray(): void {
     {
       label: "Snooze next break",
       enabled: breakTime !== null && inWorkingHours && !havingBreak,
-      submenu: [
-        { label: "+5 minutes", click: () => snoozeBreak(5) },
-        { label: "+15 minutes", click: () => snoozeBreak(15) },
-      ],
+      submenu: SNOOZE_OPTIONS_MINUTES.map((minutes) => ({
+        label: `+${minutes} minute${minutes === 1 ? "" : "s"}`,
+        click: () => snoozeBreak(minutes),
+      })),
     },
     { type: "separator" },
     {

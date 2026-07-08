@@ -10,6 +10,15 @@ export const spring: Transition = {
 /** Slow calm fade for scene/background layers. */
 export const slowFade: Transition = { duration: 0.6, ease: "easeOut" };
 
+/** Bouncier variant of the shared spring (lower damping) — used for the
+ * reminder pill's pop-in/out, which wants more overshoot than the shared
+ * spring's damping:26. */
+export const springBouncy: Transition = {
+  type: "spring",
+  stiffness: 260,
+  damping: 20,
+};
+
 /** Container variants: stagger children top-to-bottom. */
 export const staggerChildren = (delayChildren = 0.2): Variants => ({
   hidden: {},

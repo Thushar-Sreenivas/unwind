@@ -7,6 +7,12 @@ interface MeshProps {
 
 export default function Mesh({ theme }: MeshProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  // matchMedia is always available in the Electron renderer, but guard
+  // defensively in case this ever runs somewhere without a window.
+  const reducedMotion =
+    typeof window !== "undefined" && window.matchMedia
+      ? window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      : false;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -16,6 +22,10 @@ export default function Mesh({ theme }: MeshProps) {
     theme.meshColors.forEach((color, i) => {
       canvas.style.setProperty(`--gradient-color-${i + 1}`, color);
     });
+
+    // Reduced motion: skip the animated WebGL mesh entirely and let the
+    // static CSS gradient fallback (rendered below) stand in for it.
+    if (reducedMotion) return;
 
     let gradient: import("whatamesh").Gradient | undefined;
     let disposed = false;
@@ -38,18 +48,23 @@ export default function Mesh({ theme }: MeshProps) {
       document.removeEventListener("visibilitychange", onVisibility);
       gradient?.disconnect();
     };
-  }, [theme]);
+  }, [theme, reducedMotion]);
 
   return (
     <div
       className="absolute inset-0 overflow-hidden"
-      style={{ background: theme.ink }}
+      style={{
+        background: reducedMotion
+          ? `linear-gradient(135deg, ${theme.meshColors.join(", ")})`
+          : theme.ink,
+      }}
     >
       <canvas
         id="unwind-mesh-canvas"
         ref={canvasRef}
         className="h-full w-full"
         data-transition-in
+        hidden={reducedMotion}
       />
     </div>
   );

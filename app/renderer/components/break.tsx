@@ -3,8 +3,29 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { defaultSettings, Settings, SoundType } from "../../types/settings";
 import { BREAK_COPY, pick } from "./break/copy";
-import { pillMotion, riseIn, spring, staggerChildren } from "../lib/motion";
+import {
+  pillMotion,
+  riseIn,
+  slowFade,
+  spring,
+  staggerChildren,
+} from "../lib/motion";
 import Scene from "./break/scene";
+import type { Variants } from "framer-motion";
+
+// Countdown entrance rides the same rise-in as its siblings, but once
+// visible its opacity also tracks `endingSoon` (via the `custom` prop)
+// for the final-seconds pulse. Using a dynamic variant instead of an
+// explicit `animate` override keeps it participating in the parent's
+// staggerChildren entrance.
+const countdownVariants: Variants = {
+  hidden: riseIn.hidden,
+  visible: (custom: { endingSoon: boolean }) => ({
+    opacity: custom.endingSoon ? 1 : 0.9,
+    y: 0,
+    transition: spring,
+  }),
+};
 
 export default function Break() {
   const [settings, setSettings] = useState<Settings | null>(null);
@@ -157,7 +178,7 @@ export default function Break() {
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: closing ? 0 : 1 }}
-        transition={{ duration: 0.8, ease: "easeOut" }}
+        transition={slowFade}
         className="absolute inset-0"
       >
         <Scene
@@ -213,9 +234,9 @@ export default function Break() {
             className="mt-10 h-px w-24 bg-white/25"
           />
           <motion.div
-            variants={riseIn}
+            variants={countdownVariants}
+            custom={{ endingSoon }}
             className="relative mt-8 text-7xl font-light tabular"
-            animate={{ opacity: endingSoon ? 1 : 0.9 }}
           >
             <div
               className="absolute inset-0 -z-10 rounded-full"
