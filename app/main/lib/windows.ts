@@ -288,3 +288,9 @@ export function closeBreakWindows(): void {
   // The window's `.close` cleanup function will do everything else we need
   firstWin.close();
 }
+
+// TODO(Task 11): replace this stub with the real reminder window
+// implementation (posture/blink toast, positioned per reminderPosition).
+export function createReminderWindow(type: string): void {
+  void type;
+}

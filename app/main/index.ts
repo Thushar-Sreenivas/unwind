@@ -5,6 +5,7 @@ import { setAutoLauch } from "./lib/auto-launch";
 import { initBreaks } from "./lib/breaks";
 import { initBusy } from "./lib/busy";
 import "./lib/ipc";
+import { initReminders } from "./lib/reminders";
 import { getAppInitialized } from "./lib/store";
 import { initTray } from "./lib/tray";
 import { createSettingsWindow, createSoundsWindow } from "./lib/windows";
@@ -78,6 +79,7 @@ app.on("ready", async () => {
   }
 
   initBreaks();
+  initReminders();
   initBusy();
   initTray();
   createSoundsWindow();

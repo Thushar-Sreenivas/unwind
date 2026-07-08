@@ -33,6 +33,15 @@ export interface Settings {
   hookCommand: string;
   theme: string;
   cursorCountdown: boolean;
+  postureReminder: {
+    enabled: boolean;
+    intervalMinutes: number;
+  };
+  blinkReminder: {
+    enabled: boolean;
+    intervalMinutes: number;
+  };
+  reminderPosition: "top-left" | "top-right" | "bottom-left" | "bottom-right";
 }
 
 // Opinionated constants — deliberately not user-configurable.
@@ -57,4 +66,7 @@ export const defaultSettings: Settings = {
   hookCommand: "",
   theme: "aurora-dusk",
   cursorCountdown: true,
+  postureReminder: { enabled: false, intervalMinutes: 10 },
+  blinkReminder: { enabled: false, intervalMinutes: 5 },
+  reminderPosition: "top-right",
 };
