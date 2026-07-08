@@ -1,21 +1,19 @@
-import { motion } from "framer-motion";
+import NumberFlow from "@number-flow/react";
+import { AnimatePresence, motion } from "framer-motion";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   PRE_BREAK_LEAD_SECONDS,
   SNOOZE_OPTIONS_MINUTES,
 } from "../../types/settings";
 import { pick, WIDGET_LINES } from "./break/copy";
-
-const RING_SIZE = 44;
-const RING_STROKE = 3;
-const RING_RADIUS = (RING_SIZE - RING_STROKE) / 2;
-const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
+import { pillMotion, spring } from "../lib/motion";
 
 export default function Widget() {
   const [secondsLeft, setSecondsLeft] = useState(PRE_BREAK_LEAD_SECONDS);
   const [snoozesRemaining, setSnoozesRemaining] = useState<number | null>(null);
   const [leaving, setLeaving] = useState(false);
   const leavingRef = useRef(false);
+  const [snoozed, setSnoozed] = useState<number | null>(null);
   const line = useMemo(() => pick(WIDGET_LINES, Date.now()), []);
 
   useEffect(() => {
@@ -53,87 +51,90 @@ export default function Widget() {
     ipcRenderer.invokeBreakSnooze(minutes);
   }, []);
 
+  useEffect(() => {
+    if (snoozed === null) return;
+    const t = setTimeout(() => snooze(snoozed), 350);
+    return () => clearTimeout(t);
+  }, [snoozed, snooze]);
+
   if (snoozesRemaining === null) return null;
   const canSnooze = snoozesRemaining > 0;
-  const ringProgress = Math.max(secondsLeft, 0) / PRE_BREAK_LEAD_SECONDS;
 
   return (
     <motion.div
-      className="m-2 rounded-2xl p-4 text-white shadow-2xl"
+      className="m-2 overflow-hidden rounded-2xl border border-white/10 p-4 text-white shadow-2xl"
       style={{
-        background: "rgba(28, 16, 34, 0.92)",
+        background: "rgba(20, 12, 28, 0.75)",
         backdropFilter: "blur(20px)",
       }}
-      initial={{ opacity: 0, y: -12 }}
-      animate={{ opacity: leaving ? 0 : 1, y: leaving ? -12 : 0 }}
-      transition={{ duration: 0.35, ease: "easeOut" }}
+      initial={{ opacity: 0, y: -16 }}
+      animate={{ opacity: leaving ? 0 : 1, y: leaving ? -16 : 0 }}
+      transition={spring}
     >
       <div className="flex items-center gap-3">
-        <svg width={RING_SIZE} height={RING_SIZE} className="-rotate-90">
-          <circle
-            cx={RING_SIZE / 2}
-            cy={RING_SIZE / 2}
-            r={RING_RADIUS}
-            fill="none"
-            stroke="rgba(255,255,255,0.15)"
-            strokeWidth={RING_STROKE}
+        <div
+          className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
+          style={{
+            background:
+              "linear-gradient(135deg, var(--unwind-apricot), var(--unwind-rose))",
+          }}
+        >
+          <motion.div
+            className="h-3.5 w-0.5 origin-bottom rounded-full bg-white/90"
+            style={{ y: -3 }}
+            animate={{ rotate: 360 }}
+            transition={{
+              duration: PRE_BREAK_LEAD_SECONDS,
+              ease: "linear",
+            }}
           />
-          <circle
-            cx={RING_SIZE / 2}
-            cy={RING_SIZE / 2}
-            r={RING_RADIUS}
-            fill="none"
-            stroke="var(--unwind-apricot)"
-            strokeWidth={RING_STROKE}
-            strokeLinecap="round"
-            strokeDasharray={RING_CIRCUMFERENCE}
-            strokeDashoffset={RING_CIRCUMFERENCE * (1 - ringProgress)}
-            style={{ transition: "stroke-dashoffset 1s linear" }}
-          />
-        </svg>
+        </div>
         <div className="min-w-0">
           <div className="font-rounded text-xl font-semibold tabular">
-            0:{String(Math.max(secondsLeft, 0)).padStart(2, "0")}
+            <NumberFlow
+              value={Math.max(secondsLeft, 0)}
+              format={{ minimumIntegerDigits: 2 }}
+              trend={-1}
+              prefix="0:"
+            />
           </div>
           <div className="truncate text-sm text-white/60">{line}</div>
         </div>
       </div>
 
       <div className="mt-3 flex items-center gap-2">
-        <button
+        <motion.button
+          {...pillMotion}
           onClick={begin}
           className="rounded-full px-4 py-1.5 text-sm font-medium text-[#1c1022]"
           style={{ background: "var(--unwind-apricot)" }}
         >
-          Begin now
-        </button>
+          Start this break now
+        </motion.button>
         {SNOOZE_OPTIONS_MINUTES.map((m) => (
-          <button
+          <motion.button
             key={m}
+            {...pillMotion}
             disabled={!canSnooze}
-            onClick={() => snooze(m)}
-            className="rounded-full bg-white/10 px-3 py-1.5 text-sm text-white/70 transition-colors hover:bg-white/20 disabled:opacity-35"
+            onClick={() => setSnoozed(m)}
+            className="rounded-full border border-white/10 bg-white/10 px-3 py-1.5 text-sm text-white/70 transition-colors hover:bg-white/20 disabled:opacity-35"
           >
-            +{m}m
-          </button>
+            <AnimatePresence mode="wait" initial={false}>
+              {snoozed === m ? (
+                <motion.span
+                  key="check"
+                  initial={{ scale: 0.5, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  transition={spring}
+                >
+                  ✓
+                </motion.span>
+              ) : (
+                <motion.span key="label">+{m}m</motion.span>
+              )}
+            </AnimatePresence>
+          </motion.button>
         ))}
-        <div
-          className="ml-auto flex gap-1"
-          title={`${snoozesRemaining} snoozes left`}
-        >
-          {[0, 1, 2].map((i) => (
-            <span
-              key={i}
-              className="h-1.5 w-1.5 rounded-full"
-              style={{
-                background:
-                  i < snoozesRemaining
-                    ? "var(--unwind-apricot)"
-                    : "rgba(255,255,255,0.2)",
-              }}
-            />
-          ))}
-        </div>
       </div>
       {!canSnooze && (
         <div className="mt-2 text-xs text-white/45">

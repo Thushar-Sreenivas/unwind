@@ -10,8 +10,8 @@ let soundsWindow: BrowserWindow | null = null;
 let widgetWindow: BrowserWindow | null = null;
 let breakWindows: BrowserWindow[] = [];
 
-const WIDGET_WIDTH = 360;
-const WIDGET_HEIGHT = 140;
+const WIDGET_WIDTH = 380;
+const WIDGET_HEIGHT = 150;
 const WIDGET_MARGIN = 16;
 
 const getBrowserWindowUrl = (
@@ -111,6 +111,7 @@ export function createWidgetWindow(): void {
     y: display.workArea.y + WIDGET_MARGIN,
     width: WIDGET_WIDTH,
     height: WIDGET_HEIGHT,
+    vibrancy: "hud" as const,
     webPreferences: {
       devTools: false,
       preload: path.join(__dirname, "../../renderer/preload.js"),
