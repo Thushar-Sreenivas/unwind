@@ -1,5 +1,6 @@
 import { Toaster } from "@/components/ui/sonner";
 import Break from "./break";
+import CursorCountdown from "./cursor-countdown";
 import Settings from "./settings";
 import Sounds from "./sounds";
 import Widget from "./widget";
@@ -14,6 +15,7 @@ export default function Main() {
       {page === "sounds" && <Sounds />}
       {page === "break" && <Break />}
       {page === "widget" && <Widget />}
+      {page === "cursor" && <CursorCountdown />}
       <Toaster />
     </>
   );

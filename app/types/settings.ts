@@ -32,6 +32,7 @@ export interface Settings {
   hookMode: HookMode;
   hookCommand: string;
   theme: string;
+  cursorCountdown: boolean;
 }
 
 // Opinionated constants — deliberately not user-configurable.
@@ -55,4 +56,5 @@ export const defaultSettings: Settings = {
   hookMode: HookMode.Shortcut,
   hookCommand: "",
   theme: "aurora-dusk",
+  cursorCountdown: true,
 };

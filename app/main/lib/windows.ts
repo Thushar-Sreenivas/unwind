@@ -9,13 +9,19 @@ let settingsWindow: BrowserWindow | null = null;
 let soundsWindow: BrowserWindow | null = null;
 let widgetWindow: BrowserWindow | null = null;
 let breakWindows: BrowserWindow[] = [];
+let cursorWindow: BrowserWindow | null = null;
+let cursorFollowInterval: NodeJS.Timeout | null = null;
 
 const WIDGET_WIDTH = 380;
 const WIDGET_HEIGHT = 150;
 const WIDGET_MARGIN = 16;
 
+const CURSOR_WIDTH = 200;
+const CURSOR_HEIGHT = 44;
+const CURSOR_OFFSET = 24;
+
 const getBrowserWindowUrl = (
-  page: "settings" | "sounds" | "break" | "widget",
+  page: "settings" | "sounds" | "break" | "widget" | "cursor",
   windowId?: number,
 ): string => {
   const windowParam = windowId !== undefined ? `&windowId=${windowId}` : "";
@@ -39,6 +45,9 @@ export function getWindows(): BrowserWindow[] {
   }
   if (widgetWindow !== null) {
     windows.push(widgetWindow);
+  }
+  if (cursorWindow !== null) {
+    windows.push(cursorWindow);
   }
   windows.push(...breakWindows);
   return windows;
@@ -134,6 +143,68 @@ export function closeWidgetWindow(): void {
     widgetWindow.close();
   }
   widgetWindow = null;
+}
+
+export function createCursorCountdownWindow(): void {
+  if (cursorWindow) return;
+  if (!getSettings().cursorCountdown) return;
+
+  const cursor = screen.getCursorScreenPoint();
+
+  cursorWindow = new BrowserWindow({
+    show: false,
+    frame: false,
+    transparent: true,
+    hasShadow: false,
+    resizable: false,
+    focusable: false,
+    skipTaskbar: true,
+    x: cursor.x + CURSOR_OFFSET,
+    y: cursor.y + CURSOR_OFFSET,
+    width: CURSOR_WIDTH,
+    height: CURSOR_HEIGHT,
+    webPreferences: {
+      devTools: false,
+      preload: path.join(__dirname, "../../renderer/preload.js"),
+    },
+  });
+
+  cursorWindow.setIgnoreMouseEvents(true, { forward: true });
+  cursorWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  cursorWindow.setAlwaysOnTop(true, "screen-saver");
+
+  cursorWindow.loadURL(getBrowserWindowUrl("cursor"));
+  cursorWindow.on("ready-to-show", () => cursorWindow?.showInactive());
+  cursorWindow.on("closed", () => {
+    cursorWindow = null;
+    stopCursorFollow();
+  });
+
+  // 10Hz window moves; the pill inside the window lerps smoothly via CSS.
+  cursorFollowInterval = setInterval(() => {
+    if (!cursorWindow || cursorWindow.isDestroyed()) return;
+    const point = screen.getCursorScreenPoint();
+    cursorWindow.setPosition(
+      point.x + CURSOR_OFFSET,
+      point.y + CURSOR_OFFSET,
+      false,
+    );
+  }, 100);
+}
+
+function stopCursorFollow(): void {
+  if (cursorFollowInterval) {
+    clearInterval(cursorFollowInterval);
+    cursorFollowInterval = null;
+  }
+}
+
+export function closeCursorCountdownWindow(): void {
+  stopCursorFollow();
+  if (cursorWindow && !cursorWindow.isDestroyed()) {
+    cursorWindow.close();
+  }
+  cursorWindow = null;
 }
 
 export function createSoundsWindow(): void {

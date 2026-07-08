@@ -12,8 +12,10 @@ import { SnoozeCycle } from "./snooze";
 import { getSettings } from "./store";
 import { buildTray } from "./tray";
 import {
+  closeCursorCountdownWindow,
   closeWidgetWindow,
   createBreakWindows,
+  createCursorCountdownWindow,
   createWidgetWindow,
 } from "./windows";
 
@@ -159,6 +161,7 @@ export function snoozeBreak(minutes: number): void {
   havingBreak = false;
   widgetOpen = false;
   closeWidgetWindow();
+  closeCursorCountdownWindow();
   breakTime = moment().add(minutes, "minutes");
   log.info(
     `Break snoozed [minutes=${minutes}] [remaining=${snoozeCycle.remaining()}]`,
@@ -171,6 +174,7 @@ export function skipBreak(): void {
   havingBreak = false;
   widgetOpen = false;
   closeWidgetWindow();
+  closeCursorCountdownWindow();
   scheduleNextBreak();
 }
 
@@ -183,6 +187,7 @@ function doBreak(): void {
   widgetOpen = true;
   log.info("Pre-break widget opening");
   createWidgetWindow();
+  createCursorCountdownWindow();
 
   const settings = getSettings();
   if (settings.soundType !== SoundType.None) {
@@ -202,6 +207,7 @@ function doBreak(): void {
 export function launchBreakNow(): void {
   widgetOpen = false;
   closeWidgetWindow();
+  closeCursorCountdownWindow();
   log.info("Break launching");
   createBreakWindows();
   runBreakHook(getSettings());
@@ -297,6 +303,7 @@ function tick(): void {
         widgetOpen = false;
         havingBreak = false;
         closeWidgetWindow();
+        closeCursorCountdownWindow();
         breakTime = moment();
       }
       if (breakTime) {
