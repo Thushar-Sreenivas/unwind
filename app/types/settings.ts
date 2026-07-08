@@ -7,6 +7,7 @@ export enum SoundType {
 
 export enum BackgroundStyle {
   Gradient = "GRADIENT",
+  Fluid = "FLUID",
   Blur = "BLUR",
   Solid = "SOLID",
 }
@@ -30,6 +31,7 @@ export interface Settings {
   breakSoundVolume: number;
   hookMode: HookMode;
   hookCommand: string;
+  theme: string;
 }
 
 // Opinionated constants — deliberately not user-configurable.
@@ -52,4 +54,5 @@ export const defaultSettings: Settings = {
   breakSoundVolume: 0.8,
   hookMode: HookMode.Shortcut,
   hookCommand: "",
+  theme: "aurora-dusk",
 };
