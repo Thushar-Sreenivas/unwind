@@ -3,6 +3,7 @@ import log from "electron-log";
 import path from "path";
 import { BackgroundStyle } from "../../types/settings";
 import { endPopupBreak } from "./breaks";
+import type { ReminderType } from "./reminders";
 import { getSettings } from "./store";
 
 let settingsWindow: BrowserWindow | null = null;
@@ -11,6 +12,7 @@ let widgetWindow: BrowserWindow | null = null;
 let breakWindows: BrowserWindow[] = [];
 let cursorWindow: BrowserWindow | null = null;
 let cursorFollowInterval: NodeJS.Timeout | null = null;
+let reminderWindow: BrowserWindow | null = null;
 
 const WIDGET_WIDTH = 380;
 const WIDGET_HEIGHT = 150;
@@ -20,8 +22,12 @@ const CURSOR_WIDTH = 200;
 const CURSOR_HEIGHT = 44;
 const CURSOR_OFFSET = 24;
 
+const REMINDER_SIZE = { width: 140, height: 150 };
+const REMINDER_MARGIN = 24;
+const REMINDER_LIFETIME_MS = 6500;
+
 const getBrowserWindowUrl = (
-  page: "settings" | "sounds" | "break" | "widget" | "cursor",
+  page: "settings" | "sounds" | "break" | "widget" | "cursor" | "reminder",
   windowId?: number,
 ): string => {
   const windowParam = windowId !== undefined ? `&windowId=${windowId}` : "";
@@ -289,8 +295,51 @@ export function closeBreakWindows(): void {
   firstWin.close();
 }
 
-// TODO(Task 11): replace this stub with the real reminder window
-// implementation (posture/blink toast, positioned per reminderPosition).
-export function createReminderWindow(type: string): void {
-  void type;
+export function createReminderWindow(type: ReminderType): void {
+  if (reminderWindow) return; // one at a time
+
+  const settings = getSettings();
+  const cursor = screen.getCursorScreenPoint();
+  const display = screen.getDisplayNearestPoint(cursor);
+  const { workArea } = display;
+
+  const x = settings.reminderPosition.endsWith("left")
+    ? workArea.x + REMINDER_MARGIN
+    : workArea.x + workArea.width - REMINDER_SIZE.width - REMINDER_MARGIN;
+  const y = settings.reminderPosition.startsWith("top")
+    ? workArea.y + REMINDER_MARGIN
+    : workArea.y + workArea.height - REMINDER_SIZE.height - REMINDER_MARGIN;
+
+  reminderWindow = new BrowserWindow({
+    show: false,
+    frame: false,
+    transparent: true,
+    hasShadow: false,
+    resizable: false,
+    focusable: false,
+    skipTaskbar: true,
+    x,
+    y,
+    width: REMINDER_SIZE.width,
+    height: REMINDER_SIZE.height,
+    webPreferences: {
+      devTools: false,
+      preload: path.join(__dirname, "../../renderer/preload.js"),
+    },
+  });
+
+  reminderWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  reminderWindow.setAlwaysOnTop(true, "screen-saver");
+
+  reminderWindow.loadURL(`${getBrowserWindowUrl("reminder")}&type=${type}`);
+  reminderWindow.on("ready-to-show", () => reminderWindow?.showInactive());
+  reminderWindow.on("closed", () => {
+    reminderWindow = null;
+  });
+
+  setTimeout(() => {
+    if (reminderWindow && !reminderWindow.isDestroyed()) {
+      reminderWindow.close();
+    }
+  }, REMINDER_LIFETIME_MS);
 }
