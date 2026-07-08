@@ -112,7 +112,7 @@ export function createWidgetWindow(): void {
     width: WIDGET_WIDTH,
     height: WIDGET_HEIGHT,
     webPreferences: {
-      devTools: true,
+      devTools: false,
       preload: path.join(__dirname, "../../renderer/preload.js"),
     },
   });
@@ -169,7 +169,7 @@ export function createBreakWindows(): void {
       height: display.bounds.height,
       ...(useVibrancy ? { vibrancy: "hud" as const } : {}),
       webPreferences: {
-        devTools: true,
+        devTools: false,
         preload: path.join(__dirname, "../../renderer/preload.js"),
       },
     });
