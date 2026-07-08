@@ -12,12 +12,7 @@ let restartTimer: NodeJS.Timeout | null = null;
 
 function sentinelPath(): string {
   if (process.env.NODE_ENV === "development") {
-    return path.join(
-      app.getAppPath(),
-      "resources",
-      "sentinel",
-      "unwind-sentinel",
-    );
+    return path.join(process.cwd(), "resources", "sentinel", "unwind-sentinel");
   }
   return path.join(process.resourcesPath, "sentinel", "unwind-sentinel");
 }
