@@ -83,5 +83,10 @@ process.once("loaded", () => {
         cb();
       });
     },
+    onEscapePressed: (cb) => {
+      ipcRenderer.on("ESCAPE_PRESSED", () => {
+        cb();
+      });
+    },
   });
 });

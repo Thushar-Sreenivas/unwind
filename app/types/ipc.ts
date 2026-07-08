@@ -8,6 +8,7 @@ export enum IpcChannel {
   BreakSnooze = "BREAK_SNOOZE",
   BreakStart = "BREAK_START",
   BreakTrackingComplete = "BREAK_TRACKING_COMPLETE",
+  EscapePressed = "ESCAPE_PRESSED",
   Error = "ERROR",
   LockScreen = "LOCK_SCREEN",
   SettingsGet = "SETTINGS_GET",

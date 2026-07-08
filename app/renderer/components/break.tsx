@@ -1,9 +1,9 @@
 import NumberFlow, { NumberFlowGroup } from "@number-flow/react";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { defaultSettings, Settings, SoundType } from "../../types/settings";
 import { BREAK_COPY, pick } from "./break/copy";
-import { pillMotion, riseIn, staggerChildren } from "../lib/motion";
+import { pillMotion, riseIn, spring, staggerChildren } from "../lib/motion";
 import Scene from "./break/scene";
 
 export default function Break() {
@@ -107,6 +107,30 @@ export default function Break() {
 
   useEffect(() => {
     ipcRenderer.invokeGetSnoozesRemaining().then(setSnoozesRemaining);
+  }, []);
+
+  const [escArmed, setEscArmed] = useState(false);
+  const escTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const escArmedRef = useRef(false);
+
+  useEffect(() => {
+    ipcRenderer.onEscapePressed(() => {
+      if (escArmedRef.current) {
+        ipcRenderer.invokeBreakSkip();
+        return;
+      }
+      escArmedRef.current = true;
+      setEscArmed(true);
+      if (escTimerRef.current) clearTimeout(escTimerRef.current);
+      escTimerRef.current = setTimeout(() => {
+        escArmedRef.current = false;
+        setEscArmed(false);
+      }, 2000);
+    });
+
+    return () => {
+      if (escTimerRef.current) clearTimeout(escTimerRef.current);
+    };
   }, []);
 
   const handleSkip = useCallback(() => ipcRenderer.invokeBreakSkip(), []);
@@ -223,6 +247,19 @@ export default function Break() {
           variants={riseIn}
           className="flex flex-col items-center gap-3"
         >
+          <AnimatePresence>
+            {escArmed && (
+              <motion.div
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 6 }}
+                transition={spring}
+                className="rounded-full bg-white/15 px-4 py-1.5 text-xs text-white/80 backdrop-blur-md"
+              >
+                Press Esc again to skip
+              </motion.div>
+            )}
+          </AnimatePresence>
           <div className="flex gap-3">
             <motion.button
               {...pillMotion}

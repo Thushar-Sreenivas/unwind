@@ -183,6 +183,12 @@ export function createBreakWindows(): void {
     breakWindow.loadURL(getBrowserWindowUrl("break", windowIndex));
     breakWindow.on("ready-to-show", () => breakWindow.showInactive());
 
+    breakWindow.webContents.on("before-input-event", (_event, input) => {
+      if (input.type === "keyDown" && input.key === "Escape") {
+        breakWindow.webContents.send("ESCAPE_PRESSED");
+      }
+    });
+
     breakWindow.on("closed", () => {
       app.hide();
       for (const win of breakWindows) {
