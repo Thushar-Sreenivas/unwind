@@ -8,6 +8,7 @@ import {
   SoundType,
 } from "../../types/settings";
 import Scene from "./break/scene";
+import { THEMES, getTheme } from "../lib/themes";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
@@ -249,18 +250,44 @@ function AppearanceSection({ settings, update }: SectionProps) {
   return (
     <>
       <SectionTitle>Theme</SectionTitle>
+      <div className="grid grid-cols-2 gap-3">
+        {Object.values(THEMES).map((theme) => (
+          <motion.button
+            key={theme.id}
+            whileTap={{ scale: 0.98 }}
+            onClick={() => update({ theme: theme.id })}
+            className={`relative h-24 overflow-hidden rounded-xl border-2 transition-colors ${
+              settings.theme === theme.id
+                ? "border-[var(--unwind-apricot)]"
+                : "border-transparent hover:border-white/20"
+            }`}
+          >
+            <div className="absolute inset-0">
+              <Scene
+                style={BackgroundStyle.Gradient}
+                seed={2}
+                themeId={theme.id}
+              />
+            </div>
+            <span className="absolute bottom-1.5 left-0 right-0 text-center text-xs font-medium text-white/90 drop-shadow">
+              {theme.name}
+            </span>
+          </motion.button>
+        ))}
+      </div>
 
       <SectionTitle>Scene</SectionTitle>
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-4 gap-3">
         {[
           { style: BackgroundStyle.Gradient, label: "Gradient" },
+          { style: BackgroundStyle.Fluid, label: "Fluid" },
           { style: BackgroundStyle.Blur, label: "Blur" },
           { style: BackgroundStyle.Solid, label: "Solid" },
         ].map(({ style, label }) => (
           <button
             key={style}
             onClick={() => update({ backgroundStyle: style })}
-            className={`relative h-24 overflow-hidden rounded-xl border-2 transition-colors ${
+            className={`relative h-20 overflow-hidden rounded-xl border-2 transition-colors ${
               settings.backgroundStyle === style
                 ? "border-[var(--unwind-apricot)]"
                 : "border-transparent hover:border-white/20"
@@ -268,8 +295,15 @@ function AppearanceSection({ settings, update }: SectionProps) {
           >
             <div className="absolute inset-0">
               {style === BackgroundStyle.Blur ? (
-                // Vibrancy can't render in a preview; suggest it.
                 <div className="h-full w-full bg-gradient-to-br from-white/25 to-white/5 backdrop-blur" />
+              ) : style === BackgroundStyle.Fluid ? (
+                // Static preview: a real mesh per tile is GPU overkill.
+                <div
+                  className="h-full w-full"
+                  style={{
+                    background: `linear-gradient(135deg, ${getTheme(settings.theme).meshColors.join(", ")})`,
+                  }}
+                />
               ) : (
                 <Scene style={style} seed={2} themeId={settings.theme} />
               )}
@@ -284,9 +318,104 @@ function AppearanceSection({ settings, update }: SectionProps) {
   );
 }
 
-function RemindersSection(props: SectionProps) {
-  void props;
-  return null;
+function RemindersSection({ settings, update }: SectionProps) {
+  return (
+    <>
+      <SectionTitle>Posture</SectionTitle>
+      <div className="space-y-2">
+        <Row label="Gentle posture reminders">
+          <Switch
+            checked={settings.postureReminder.enabled}
+            onCheckedChange={(v) =>
+              update({
+                postureReminder: { ...settings.postureReminder, enabled: v },
+              })
+            }
+          />
+        </Row>
+        <Row label="Every">
+          <Stepper
+            value={settings.postureReminder.intervalMinutes}
+            onChange={(v) =>
+              update({
+                postureReminder: {
+                  ...settings.postureReminder,
+                  intervalMinutes: v,
+                },
+              })
+            }
+            min={5}
+            max={60}
+            step={5}
+            unit="min"
+          />
+        </Row>
+      </div>
+
+      <SectionTitle>Blinking</SectionTitle>
+      <div className="space-y-2">
+        <Row label="Gentle blink reminders">
+          <Switch
+            checked={settings.blinkReminder.enabled}
+            onCheckedChange={(v) =>
+              update({
+                blinkReminder: { ...settings.blinkReminder, enabled: v },
+              })
+            }
+          />
+        </Row>
+        <Row label="Every">
+          <Stepper
+            value={settings.blinkReminder.intervalMinutes}
+            onChange={(v) =>
+              update({
+                blinkReminder: {
+                  ...settings.blinkReminder,
+                  intervalMinutes: v,
+                },
+              })
+            }
+            min={2}
+            max={30}
+            step={1}
+            unit="min"
+          />
+        </Row>
+      </div>
+
+      <SectionTitle>Placement</SectionTitle>
+      <div className="grid grid-cols-4 gap-2">
+        {(
+          [
+            { pos: "top-left", label: "Top left" },
+            { pos: "top-right", label: "Top right" },
+            { pos: "bottom-left", label: "Bottom left" },
+            { pos: "bottom-right", label: "Bottom right" },
+          ] as const
+        ).map(({ pos, label }) => (
+          <button
+            key={pos}
+            onClick={() => update({ reminderPosition: pos })}
+            className={`rounded-xl px-3 py-2.5 text-sm transition-colors ${
+              settings.reminderPosition === pos
+                ? "bg-[var(--unwind-apricot)] font-medium text-[#1c1022]"
+                : "bg-white/5 text-white/70 hover:bg-white/10"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      <SectionTitle>Before each break</SectionTitle>
+      <Row label="Countdown follows your cursor">
+        <Switch
+          checked={settings.cursorCountdown}
+          onCheckedChange={(v) => update({ cursorCountdown: v })}
+        />
+      </Row>
+    </>
+  );
 }
 
 function SoundsSection({ settings, update }: SectionProps) {
