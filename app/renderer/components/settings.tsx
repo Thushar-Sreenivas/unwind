@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import NumberFlow from "@number-flow/react";
 import { spring } from "../lib/motion";
 import {
   BackgroundStyle,
@@ -71,21 +72,25 @@ function Stepper({
 }) {
   return (
     <div className="flex items-center gap-2">
-      <button
+      <motion.button
+        whileTap={{ scale: 0.9 }}
+        transition={spring}
         className="h-7 w-7 rounded-full bg-white/10 text-white/70 hover:bg-white/20"
         onClick={() => onChange(Math.max(min, value - step))}
       >
         −
-      </button>
+      </motion.button>
       <span className="w-16 text-center text-sm text-white/85 tabular">
-        {value} {unit}
+        <NumberFlow value={value} /> {unit}
       </span>
-      <button
+      <motion.button
+        whileTap={{ scale: 0.9 }}
+        transition={spring}
         className="h-7 w-7 rounded-full bg-white/10 text-white/70 hover:bg-white/20"
         onClick={() => onChange(Math.min(max, value + step))}
       >
         +
-      </button>
+      </motion.button>
     </div>
   );
 }
